@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { timeAgo } from "$lib/api";
+  import { isTrackingStage } from "$lib/applications";
   import { feed } from "$lib/feed.svelte";
   import {
     Bookmark,
@@ -47,14 +48,15 @@
       label: "Saved",
       icon: Bookmark,
       count: feed.status?.saved_count || null,
-      match: (p, q) => p.startsWith("/saved") && q.get("stage") !== "active",
+      match: (p, q) => p.startsWith("/saved") && !isTrackingStage(q.get("stage")),
     },
     {
       href: "/saved?stage=active",
       label: "Applications",
       icon: ListChecks,
       count: feed.activeApplications || null,
-      match: (p, q) => p.startsWith("/saved") && q.get("stage") === "active",
+      // Every status filter is a view of the applications, not of the saved list.
+      match: (p, q) => p.startsWith("/saved") && isTrackingStage(q.get("stage")),
     },
   ]);
 

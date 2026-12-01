@@ -58,6 +58,8 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
         log::warn!("could not build the description search index: {e}");
     }
     ensure_application_columns(&conn)?;
+    // After the columns: its backfill reads them.
+    ensure_application_history(&conn)?;
     ensure_pasted_postings(&conn)?;
     Ok(conn)
 }
@@ -158,8 +160,26 @@ pub fn ensure_application_columns(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Where an application stands. Stored as the lowercase word.
-pub const APPLICATION_STATUSES: [&str; 4] = ["applied", "interviewing", "offer", "rejected"];
+/// Where an application stands, in the order an application moves through
+/// them. Stored as the lowercase word; `lib/applications.ts` names the same
+/// ones, with their labels and which of them are still in play.
+///
+/// `applied`, `interviewing`, `offer` and `rejected` are the tracker's
+/// original set and must stay valid: they are what existing stores hold.
+/// `interviewing` now sits between a scheduled interview and a finished one —
+/// between rounds — which is what it always meant.
+pub const APPLICATION_STATUSES: [&str; 10] = [
+    "applied",
+    "screening",
+    "interview_scheduled",
+    "interviewing",
+    "interviewed",
+    "offer",
+    "accepted",
+    "rejected",
+    "withdrawn",
+    "ghosted",
+];
 
 /// What the reader has done about one saved role.
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
@@ -169,11 +189,67 @@ pub struct Application {
     pub status: Option<String>,
     pub updated_at: Option<String>,
     pub note: Option<String>,
+    /// Every change of status, oldest first. The last one is `status`, as of
+    /// `updated_at`.
+    pub history: Vec<ApplicationEvent>,
+}
+
+/// One change of status, and the moment it was made.
+#[derive(serde::Serialize, Debug, Clone, PartialEq)]
+pub struct ApplicationEvent {
+    /// What an Undo names, so it takes back this change and no other.
+    pub id: i64,
+    /// The status it moved to; `None` when it went back to "not applied".
+    pub status: Option<String>,
+    pub at: String,
+    /// Written by the backfill for an application tracked before there was a
+    /// history: its date is real, but whatever came before it was never
+    /// recorded.
+    pub backfilled: bool,
+}
+
+/// The log of every status change an application has been through.
+///
+/// Durable — it is the reader's own record, not a cached listing — so it is
+/// created here rather than in `migrate`, survives a schema bump, and is left
+/// alone by `clear_data`. Not a foreign key to `item_state`, for the reason
+/// `item_state` is not one to `items`: the row it describes can be cleared or
+/// pruned, and the record has to outlive it (see [`restore_application`]).
+///
+/// The backfill gives every application tracked before this table existed
+/// the one step that can honestly be said about it: its current status, on
+/// the date it was set. `NOT EXISTS` makes it a no-op on every launch after
+/// the first, and from then on every change writes a row, so a tracked
+/// status with no history cannot arise again.
+pub fn ensure_application_history(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS application_history (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            url        TEXT NOT NULL,
+            status     TEXT,
+            at         TEXT NOT NULL,
+            backfilled INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_app_history_url ON application_history (url, at);",
+    )?;
+    conn.execute(
+        "INSERT INTO application_history (url, status, at, backfilled)
+         SELECT url, app_status, COALESCE(app_updated_at, saved_at, ?1), 1
+           FROM item_state s
+          WHERE app_status IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM application_history h WHERE h.url = s.url)",
+        params![Utc::now().to_rfc3339()],
+    )?;
+    Ok(())
 }
 
 /// Records an application's status and note. Only for a saved role: the
 /// tracker lives on the Saved page, and a row nobody saved would be pruned
-/// with the cache (see [`prune_orphan_states`]) and take its history with it.
+/// with the cache (see [`prune_orphan_states`]).
+///
+/// A change of status is also written to `application_history`, stamped with
+/// the same instant as `app_updated_at`, and returned so the caller can offer
+/// to undo exactly that change. Editing only the note records nothing.
 ///
 /// Un-saving leaves these columns alone, so an Undo puts the status back.
 pub fn set_application(
@@ -181,7 +257,7 @@ pub fn set_application(
     url: &str,
     status: Option<&str>,
     note: Option<&str>,
-) -> Result<()> {
+) -> Result<Option<ApplicationEvent>> {
     if let Some(s) = status {
         anyhow::ensure!(
             APPLICATION_STATUSES.contains(&s),
@@ -189,22 +265,141 @@ pub fn set_application(
         );
     }
     let note = note.map(str::trim).filter(|n| !n.is_empty());
-    let changed = conn.execute(
+    let tx = conn.unchecked_transaction()?;
+    let current: Option<Option<String>> = tx
+        .query_row(
+            "SELECT app_status FROM item_state WHERE url = ?1 AND saved_at IS NOT NULL",
+            params![url],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(current) = current else {
+        anyhow::bail!("only a saved role can be tracked");
+    };
+    let now = Utc::now().to_rfc3339();
+    tx.execute(
         "UPDATE item_state
             SET app_status = ?2, app_note = ?3,
                 app_updated_at = CASE WHEN app_status IS ?2 THEN app_updated_at ELSE ?4 END
-          WHERE url = ?1 AND saved_at IS NOT NULL",
-        params![url, status, note, Utc::now().to_rfc3339()],
+          WHERE url = ?1",
+        params![url, status, note, now],
     )?;
-    anyhow::ensure!(changed == 1, "only a saved role can be tracked");
+    let event = if current.as_deref() == status {
+        None
+    } else {
+        tx.execute(
+            "INSERT INTO application_history (url, status, at) VALUES (?1, ?2, ?3)",
+            params![url, status, now],
+        )?;
+        Some(ApplicationEvent {
+            id: tx.last_insert_rowid(),
+            status: status.map(str::to_string),
+            at: now,
+            backfilled: false,
+        })
+    };
+    tx.commit()?;
+    Ok(event)
+}
+
+/// Takes back one recorded change: deletes its history row and sets the
+/// status to whatever the history now ends on — the step before it, or "not
+/// applied" when it was the first. Taking back a change that is no longer
+/// the latest only removes it from the record; the current status was set by
+/// a later change and stands.
+///
+/// Works on an un-saved row too, so an Undo still lands if the role was
+/// un-starred in between. The note is the reader's text and is left alone.
+pub fn undo_application_change(conn: &Connection, url: &str, id: i64) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    let removed = tx.execute(
+        "DELETE FROM application_history WHERE id = ?1 AND url = ?2",
+        params![id, url],
+    )?;
+    anyhow::ensure!(removed == 1, "that change is no longer on record");
+    let latest = latest_event(&tx, url)?;
+    tx.execute(
+        "UPDATE item_state SET app_status = ?2, app_updated_at = ?3 WHERE url = ?1",
+        params![
+            url,
+            latest.as_ref().and_then(|(s, _)| s.as_deref()),
+            latest.as_ref().map(|(_, at)| at.as_str()),
+        ],
+    )?;
+    tx.commit()?;
     Ok(())
 }
 
-/// Every saved role's application state, for the ones that have any.
+/// The status and instant a role's history ends on.
+fn latest_event(conn: &Connection, url: &str) -> Result<Option<(Option<String>, String)>> {
+    Ok(conn
+        .query_row(
+            "SELECT status, at FROM application_history WHERE url = ?1
+              ORDER BY at DESC, id DESC LIMIT 1",
+            params![url],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?)
+}
+
+/// Puts a role's status back from its history when its state row has never
+/// been tracked as far as `item_state` knows — which is what `clear_data`
+/// and [`prune_orphan_states`] leave behind, while the history survives. Run
+/// on save, so starring the role again shows where the application stood
+/// rather than a timeline that disagrees with its own status. A status set
+/// back to "not applied" has an `app_updated_at`, and is left alone.
+fn restore_application(conn: &Connection, url: &str) -> Result<()> {
+    let tracked: Option<bool> = conn
+        .query_row(
+            "SELECT app_status IS NOT NULL OR app_updated_at IS NOT NULL
+               FROM item_state WHERE url = ?1",
+            params![url],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if tracked != Some(false) {
+        return Ok(());
+    }
+    if let Some((status, at)) = latest_event(conn, url)? {
+        conn.execute(
+            "UPDATE item_state SET app_status = ?2, app_updated_at = ?3 WHERE url = ?1",
+            params![url, status, at],
+        )?;
+    }
+    Ok(())
+}
+
+/// Every saved role's application state, for the ones that have any: a
+/// status, a note, or a history (a role set back to "not applied" still has
+/// a record worth showing).
 pub fn load_applications(conn: &Connection) -> Result<Vec<Application>> {
+    let mut history: HashMap<String, Vec<ApplicationEvent>> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT h.url, h.id, h.status, h.at, h.backfilled
+           FROM application_history h
+           JOIN item_state s ON s.url = h.url
+          WHERE s.saved_at IS NOT NULL
+          ORDER BY h.url, h.at, h.id",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            ApplicationEvent {
+                id: row.get(1)?,
+                status: row.get(2)?,
+                at: row.get(3)?,
+                backfilled: row.get(4)?,
+            },
+        ))
+    })?;
+    for row in rows {
+        let (url, event) = row?;
+        history.entry(url).or_default().push(event);
+    }
+
     let mut stmt = conn.prepare(
         "SELECT url, app_status, app_updated_at, app_note FROM item_state
-          WHERE saved_at IS NOT NULL AND (app_status IS NOT NULL OR app_note IS NOT NULL)",
+          WHERE saved_at IS NOT NULL",
     )?;
     let rows = stmt
         .query_map([], |row| {
@@ -213,10 +408,23 @@ pub fn load_applications(conn: &Connection) -> Result<Vec<Application>> {
                 status: row.get(1)?,
                 updated_at: row.get(2)?,
                 note: row.get(3)?,
+                history: Vec::new(),
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+    Ok(rows
+        .into_iter()
+        .filter_map(|mut app| {
+            app.history = history.remove(&app.url).unwrap_or_default();
+            let any = app.status.is_some() || app.note.is_some() || !app.history.is_empty();
+            any.then_some(app)
+        })
+        .collect())
+}
+
+/// One saved role's application state, to hand back after a change to it.
+pub fn load_application(conn: &Connection, url: &str) -> Result<Option<Application>> {
+    Ok(load_applications(conn)?.into_iter().find(|a| a.url == url))
 }
 
 /// The full-text index over fetched postings, built once and then kept in
@@ -1512,6 +1720,7 @@ fn set_flag(conn: &Connection, url: &str, column: &str, on: bool) -> Result<()> 
 pub fn set_saved(conn: &Connection, url: &str, saved: bool, snapshot: Option<&Item>) -> Result<()> {
     set_flag(conn, url, "saved_at", saved)?;
     if saved {
+        restore_application(conn, url)?;
         if let Some(item) = snapshot {
             conn.execute(
                 "UPDATE item_state SET snapshot = ?2 WHERE url = ?1",
@@ -1570,6 +1779,10 @@ pub fn clear_dismissed(conn: &Connection) -> Result<usize> {
 /// next non-forced refresh from running. The run ledger goes for the same
 /// reason, and it is the one that would actually bite: every source would
 /// read as freshly scraped over a cache with nothing in it.
+///
+/// `application_history` stays, with the résumés and pasted postings: where
+/// you applied and how it went is your record, not something a refresh can
+/// bring back. Saving the role again restores its status from it.
 pub fn clear_data(conn: &Connection) -> Result<()> {
     conn.execute_batch(
         "DELETE FROM item_state;
@@ -1798,6 +2011,7 @@ mod tests {
         migrate(&conn).unwrap();
         ensure_text_index(&conn).unwrap();
         ensure_application_columns(&conn).unwrap();
+        ensure_application_history(&conn).unwrap();
         conn
     }
 
@@ -1823,7 +2037,7 @@ mod tests {
         set_application(&conn, url, Some("applied"), Some("follow up Friday")).unwrap();
         assert_eq!(load_applications(&conn).unwrap()[0].updated_at, first_at);
 
-        assert!(set_application(&conn, url, Some("ghosted"), None).is_err());
+        assert!(set_application(&conn, url, Some("hired"), None).is_err());
 
         // An unsave hides it; an Undo (re-save) brings it back intact.
         set_saved(&conn, url, false, None).unwrap();
@@ -1833,29 +2047,231 @@ mod tests {
             load_applications(&conn).unwrap()[0].status.as_deref(),
             Some("applied")
         );
-
-        // Clearing both empties the tracker.
-        set_application(&conn, url, None, None).unwrap();
-        assert!(load_applications(&conn).unwrap().is_empty());
     }
 
     #[test]
     fn the_application_columns_arrive_on_an_existing_store_and_survive_a_bump() {
         let conn = Connection::open_in_memory().unwrap();
         migrate(&conn).unwrap();
-        set_saved(&conn, "https://jobs.test/2", true, None).unwrap();
+        // A store from before the tracker: a saved row and no columns for it.
+        conn.execute(
+            "INSERT INTO item_state (url, saved_at) VALUES ('https://jobs.test/2', 't')",
+            [],
+        )
+        .unwrap();
         ensure_application_columns(&conn).unwrap();
         ensure_application_columns(&conn).unwrap();
+        ensure_application_history(&conn).unwrap();
         set_application(&conn, "https://jobs.test/2", Some("offer"), None).unwrap();
 
-        // A schema bump drops the cache, never `item_state`.
+        // A schema bump drops the cache, never `item_state` or the history.
         conn.pragma_update(None, "user_version", 0).unwrap();
         migrate(&conn).unwrap();
         ensure_application_columns(&conn).unwrap();
-        assert_eq!(
-            load_applications(&conn).unwrap()[0].status.as_deref(),
-            Some("offer")
+        ensure_application_history(&conn).unwrap();
+        let apps = load_applications(&conn).unwrap();
+        assert_eq!(apps[0].status.as_deref(), Some("offer"));
+        assert_eq!(apps[0].history.len(), 1);
+    }
+
+    /// The statuses an application's history moved through, oldest first.
+    fn steps(conn: &Connection, url: &str) -> Vec<Option<String>> {
+        load_application(conn, url)
+            .unwrap()
+            .map(|a| a.history.into_iter().map(|e| e.status).collect())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn every_change_of_status_is_recorded_once_at_the_instant_it_was_made() {
+        let conn = mem();
+        let url = "https://jobs.test/h";
+        set_saved(&conn, url, true, None).unwrap();
+
+        let applied = set_application(&conn, url, Some("applied"), None)
+            .unwrap()
+            .expect("a change of status is recorded");
+        assert_eq!(applied.status.as_deref(), Some("applied"));
+        assert!(!applied.backfilled);
+        // The history's instant and the status's are one and the same.
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!(app.updated_at.as_deref(), Some(applied.at.as_str()));
+        assert_eq!(app.history, vec![applied.clone()]);
+
+        // A note, or the same status again, is not a step.
+        assert!(
+            set_application(&conn, url, Some("applied"), Some("sent via referral"))
+                .unwrap()
+                .is_none()
         );
+
+        let scheduled = set_application(
+            &conn,
+            url,
+            Some("interview_scheduled"),
+            Some("sent via referral"),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(scheduled.id > applied.id);
+        assert!(scheduled.at >= applied.at);
+        set_application(&conn, url, Some("rejected"), Some("sent via referral")).unwrap();
+        assert_eq!(
+            steps(&conn, url),
+            [
+                Some("applied"),
+                Some("interview_scheduled"),
+                Some("rejected")
+            ]
+            .map(|s| s.map(str::to_string))
+        );
+
+        // Back to "not applied" is a step too, and the record stays readable
+        // even with no status or note left on the row.
+        set_application(&conn, url, None, None).unwrap();
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!(app.status, None);
+        assert_eq!(app.history.len(), 4);
+        assert_eq!(app.history[3].status, None);
+    }
+
+    #[test]
+    fn an_undo_takes_back_its_change_and_its_history_row() {
+        let conn = mem();
+        let url = "https://jobs.test/u";
+        set_saved(&conn, url, true, None).unwrap();
+        let applied = set_application(&conn, url, Some("applied"), Some("note"))
+            .unwrap()
+            .unwrap();
+        let interviewed = set_application(&conn, url, Some("interviewed"), Some("note"))
+            .unwrap()
+            .unwrap();
+
+        // Undoing the latest puts back the step before it, with its own date.
+        undo_application_change(&conn, url, interviewed.id).unwrap();
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!(app.status.as_deref(), Some("applied"));
+        assert_eq!(app.updated_at.as_deref(), Some(applied.at.as_str()));
+        assert_eq!(app.history, vec![applied.clone()]);
+        // The note is the reader's text, not part of the change.
+        assert_eq!(app.note.as_deref(), Some("note"));
+
+        // Undoing the first leaves the role saved and untracked.
+        undo_application_change(&conn, url, applied.id).unwrap();
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!((app.status, app.updated_at), (None, None));
+        assert!(app.history.is_empty());
+
+        // Twice, or under another URL, is refused rather than guessed at.
+        assert!(undo_application_change(&conn, url, applied.id).is_err());
+        let offer = set_application(&conn, url, Some("offer"), None)
+            .unwrap()
+            .unwrap();
+        assert!(undo_application_change(&conn, "https://jobs.test/other", offer.id).is_err());
+
+        // An older change taken back after a newer one leaves the newer status.
+        let accepted = set_application(&conn, url, Some("accepted"), None)
+            .unwrap()
+            .unwrap();
+        undo_application_change(&conn, url, offer.id).unwrap();
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!(app.status.as_deref(), Some("accepted"));
+        assert_eq!(app.updated_at.as_deref(), Some(accepted.at.as_str()));
+        assert_eq!(app.history, vec![accepted]);
+    }
+
+    #[test]
+    fn the_backfill_gives_an_application_tracked_before_history_one_dated_step() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        ensure_application_columns(&conn).unwrap();
+        // As the previous build left them: a status and the date it was set,
+        // one tracked with no date, a note with no status, and a status on a
+        // role that was since un-saved.
+        conn.execute_batch(
+            "INSERT INTO item_state (url, saved_at, app_status, app_updated_at, app_note) VALUES
+                ('https://jobs.test/a', '2026-11-01T09:00:00+00:00', 'interviewing',
+                 '2026-11-12T10:30:00+00:00', NULL),
+                ('https://jobs.test/b', '2026-11-02T09:00:00+00:00', 'applied', NULL, NULL),
+                ('https://jobs.test/c', '2026-11-03T09:00:00+00:00', NULL, NULL, 'ask Sam'),
+                ('https://jobs.test/d', NULL, 'rejected', '2026-11-04T09:00:00+00:00', NULL);",
+        )
+        .unwrap();
+
+        ensure_application_history(&conn).unwrap();
+        // Idempotent: the next launch adds nothing.
+        ensure_application_history(&conn).unwrap();
+
+        let a = load_application(&conn, "https://jobs.test/a")
+            .unwrap()
+            .unwrap();
+        assert_eq!(a.history.len(), 1);
+        let step = &a.history[0];
+        assert_eq!(step.status.as_deref(), Some("interviewing"));
+        assert_eq!(step.at, "2026-11-12T10:30:00+00:00");
+        assert!(step.backfilled);
+
+        // No date of its own: the day it was saved is the best that is known.
+        let b = load_application(&conn, "https://jobs.test/b")
+            .unwrap()
+            .unwrap();
+        assert_eq!(b.history[0].at, "2026-11-02T09:00:00+00:00");
+
+        // Nothing to say about a note, and the un-saved row keeps its step
+        // for the day it is starred again.
+        let c = load_application(&conn, "https://jobs.test/c")
+            .unwrap()
+            .unwrap();
+        assert!(c.history.is_empty());
+        let total: i64 = conn
+            .query_row("SELECT COUNT(*) FROM application_history", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(total, 3);
+
+        // A change after the backfill appends to it as a recorded step.
+        let next = set_application(&conn, "https://jobs.test/a", Some("offer"), None)
+            .unwrap()
+            .unwrap();
+        assert!(!next.backfilled);
+        assert_eq!(
+            steps(&conn, "https://jobs.test/a"),
+            [Some("interviewing"), Some("offer")].map(|s| s.map(str::to_string))
+        );
+    }
+
+    #[test]
+    fn the_history_outlives_clear_data_and_a_resave_restores_the_status() {
+        let conn = mem();
+        let url = "https://jobs.test/kept";
+        set_saved(&conn, url, true, None).unwrap();
+        set_application(&conn, url, Some("applied"), None).unwrap();
+        let last = set_application(&conn, url, Some("interviewed"), None)
+            .unwrap()
+            .unwrap();
+
+        clear_data(&conn).unwrap();
+        // The saved list is gone, as the button says…
+        assert!(load_applications(&conn).unwrap().is_empty());
+
+        // …and saving the role again finds where the application stood.
+        set_saved(&conn, url, true, None).unwrap();
+        let app = load_application(&conn, url).unwrap().unwrap();
+        assert_eq!(app.status.as_deref(), Some("interviewed"));
+        assert_eq!(app.updated_at.as_deref(), Some(last.at.as_str()));
+        assert_eq!(app.history.len(), 2);
+
+        // A status the reader set back to "not applied" is theirs, and an
+        // un-save and re-save does not resurrect the one before it.
+        set_application(&conn, url, None, None).unwrap();
+        set_saved(&conn, url, false, None).unwrap();
+        set_saved(&conn, url, true, None).unwrap();
+        assert_eq!(load_application(&conn, url).unwrap().unwrap().status, None);
+
+        // A role with no history is saved exactly as before.
+        set_saved(&conn, "https://jobs.test/new", true, None).unwrap();
+        assert!(load_application(&conn, "https://jobs.test/new")
+            .unwrap()
+            .is_none());
     }
 
     // --- description search ---
@@ -3051,7 +3467,13 @@ mod tests {
             let conn = Connection::open(&path.0).unwrap();
             migrate(&conn).unwrap();
             put(&conn, "r1", "Backend");
-            set_saved(&conn, "https://x.test/keep", true, None).unwrap();
+            // By hand: `set_saved` reads the tracker's columns, which a store
+            // this old does not have until `open` adds them.
+            conn.execute(
+                "INSERT INTO item_state (url, saved_at) VALUES ('https://x.test/keep', 't')",
+                [],
+            )
+            .unwrap();
             let mode: i32 = conn
                 .pragma_query_value(None, "auto_vacuum", |r| r.get(0))
                 .unwrap();

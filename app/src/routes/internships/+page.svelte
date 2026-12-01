@@ -14,6 +14,7 @@
   import { feed } from "$lib/feed.svelte";
   import { Briefcase, ChevronDown, Filter, Search, X } from "$lib/icons";
   import {
+    APPLIED_FILTERS,
     DEADLINES,
     FRESHNESS,
     HUB_DISCIPLINES,
@@ -28,6 +29,7 @@
     locationOptions,
     sortItems,
     toggle,
+    type AppliedFilter,
     type FreshnessLabel,
     type Modality,
     type TypeFilter,
@@ -158,7 +160,10 @@
     // through the reactive proxy that is a dozen tracked reads times 40,000.
     const f = $state.snapshot(roles.filters);
     const hits = search(items, parsed, descriptionHits);
-    const kept = filterRoles(hits.items, f, (i) => feed.match(i));
+    // Read only while the chip is on: it subscribes this pass to every
+    // change in the tracker, and with the chip off none of them matter.
+    const applied = f.applied === "Any" ? undefined : feed.appliedUrls;
+    const kept = filterRoles(hits.items, f, (i) => feed.match(i), Date.now(), applied);
     const sorted = sortItems(kept, f.sort);
     return f.sort === "Best match" ? byQueryTier(sorted, hits.tier) : sorted;
   });
@@ -294,6 +299,13 @@
         active: f.goodMatchOnly,
         onToggle: () => (f.goodMatchOnly = !f.goodMatchOnly),
       });
+
+    // Offered once there is something to hide: a reader who has applied
+    // somewhere is the one who wants those roles out of the way.
+    if (f.applied !== "Any")
+      chips.push({ key: "applied", label: f.applied, active: true, onToggle: () => (f.applied = "Any") });
+    else if (feed.appliedUrls.size > 0)
+      chips.push({ key: "applied", label: "Not applied", active: false, onToggle: () => (f.applied = "Not applied") });
 
     // On before off, so what you have chosen reads left to right.
     return [...chips.filter((c) => c.active), ...chips.filter((c) => !c.active)];
@@ -521,6 +533,7 @@
         })}
         {@render facet("Pay", ["States pay"], f.payDisclosed ? ["States pay"] : [], () => (f.payDisclosed = !f.payDisclosed))}
         {@render facet("Deadline", DEADLINES.filter((d) => d !== "Any"), f.deadline === "Any" ? [] : [f.deadline], (v) => (f.deadline = f.deadline === v ? "Any" : (v as DeadlineFilter)))}
+        {@render facet("Your application", APPLIED_FILTERS.filter((a) => a !== "Any"), f.applied === "Any" ? [] : [f.applied], (v) => (f.applied = f.applied === v ? "Any" : (v as AppliedFilter)))}
         {@render facet("Discipline", HUB_DISCIPLINES, [f.discipline], (v) => (f.discipline = v))}
         <div class="lg:col-span-2">
           {@render facet("Source", allSources, f.sources, (v) => (f.sources = toggle(f.sources, v)))}

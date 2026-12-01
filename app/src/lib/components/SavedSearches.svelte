@@ -30,6 +30,8 @@
         search(items, parseQuery(s.filters.query)).items,
         s.filters,
         (i) => feed.match(i),
+        Date.now(),
+        s.filters.applied === "Any" ? undefined : feed.appliedUrls,
       );
       let n = 0;
       for (const item of matched) if (item.timestamp > since) n++;

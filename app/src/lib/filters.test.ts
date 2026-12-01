@@ -58,6 +58,19 @@ describe("filterRoles", () => {
     expect(kept.map((i) => i.title)).toEqual(["Hourly"]);
   });
 
+  it("hides or keeps the roles already applied to", () => {
+    const items = [role("Sent"), role("Fresh"), role("Also fresh")];
+    const applied = new Set([items[0].url]);
+    const titles = (a: typeof f.applied, set?: ReadonlySet<string>) =>
+      filterRoles(items, { ...f, applied: a }, none, now, set).map((i) => i.title);
+    expect(titles("Not applied", applied)).toEqual(["Fresh", "Also fresh"]);
+    expect(titles("Applied", applied)).toEqual(["Sent"]);
+    expect(titles("Any", applied)).toHaveLength(3);
+    // With no set handed over, nothing counts as applied.
+    expect(titles("Not applied")).toHaveLength(3);
+    expect(titles("Applied")).toEqual([]);
+  });
+
   it("filters by an upcoming deadline", () => {
     const items = [
       role("Soon", { closes_at: "2026-11-15T00:00:00Z" }),

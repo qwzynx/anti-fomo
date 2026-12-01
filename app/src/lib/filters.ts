@@ -208,6 +208,13 @@ export const PAY_FLOORS = [40_000, 60_000, 80_000, 100_000, 150_000] as const;
 
 export const DEADLINES = ["Any", "Has deadline", "Closing this week"] as const;
 
+/**
+ * Whether the reader has applied: "Not applied" hides every role with a
+ * status in the tracker, whatever came of it; "Applied" keeps only those.
+ */
+export const APPLIED_FILTERS = ["Any", "Not applied", "Applied"] as const;
+export type AppliedFilter = (typeof APPLIED_FILTERS)[number];
+
 /** The places a role can be filtered to: the setup form's regions plus the multi-region tag. */
 export function locationOptions(regions: string[]): string[] {
   return [...regions, "Global / Multi-region"];
@@ -231,10 +238,13 @@ export interface RoleFilterInput {
   payDisclosed: boolean;
   deadline: (typeof DEADLINES)[number];
   goodMatchOnly: boolean;
+  applied: AppliedFilter;
 }
 
 /** The coverage a "good match" chip demands. */
 export const GOOD_MATCH = 0.6;
+
+const NONE_APPLIED: ReadonlySet<string> = new Set();
 
 /**
  * Applies every chip to a list, cheapest test first and computing nothing the
@@ -242,13 +252,19 @@ export const GOOD_MATCH = 0.6;
  * roles — on every tap, so anything per item here is paid that many times: no
  * strings unless a specialty chip is on, `Set`s for membership, and the clock
  * read once.
+ *
+ * `applied` is the URLs of the roles the reader has applied to, needed only
+ * when the application chip is on — a caller should not even build it
+ * otherwise, since reading it subscribes to every change in the tracker.
  */
 export function filterRoles(
   items: readonly ScrapedItem[],
   f: RoleFilterInput,
   match: (item: ScrapedItem) => { have: number; total: number } | null,
   now = Date.now(),
+  applied: ReadonlySet<string> = NONE_APPLIED,
 ): ScrapedItem[] {
+  const wantApplied = f.applied === "Any" ? null : f.applied === "Applied";
   const cutoff = freshnessCutoff(f.freshness);
   const cutoffIso = cutoff === -Infinity ? null : new Date(cutoff).toISOString();
   const sourceSet = f.sources.length > 0 ? new Set(f.sources) : null;
@@ -261,6 +277,7 @@ export function filterRoles(
     if (f.type !== "All" && item.item_type !== f.type) return false;
     if (f.discipline !== "All" && item.discipline !== f.discipline) return false;
     if (sourceSet && !sourceSet.has(item.source_platform)) return false;
+    if (wantApplied !== null && applied.has(item.url) !== wantApplied) return false;
 
     if (f.modality !== "All" || locationSet) {
       const tags = item.location_tags;
@@ -319,7 +336,8 @@ export function activeFilterCount(f: RoleFilterInput): number {
     (f.minPay !== null ? 1 : 0) +
     (f.payDisclosed && f.minPay === null ? 1 : 0) +
     (f.deadline !== "Any" ? 1 : 0) +
-    (f.goodMatchOnly ? 1 : 0)
+    (f.goodMatchOnly ? 1 : 0) +
+    (f.applied !== "Any" ? 1 : 0)
   );
 }
 

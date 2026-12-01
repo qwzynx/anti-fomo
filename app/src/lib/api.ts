@@ -276,20 +276,53 @@ export const stopRefresh = () => invoke<boolean>("stop_refresh");
 /** Opens the folder holding the app's log files, for a bug report. */
 export const openLogDir = () => invoke<void>("open_log_dir");
 
-/** Where an application to a saved role stands. `null` = saved, not applied yet. */
-export type ApplicationStatus = "applied" | "interviewing" | "offer" | "rejected";
+/**
+ * Where an application to a saved role stands. `null` = saved, not applied
+ * yet. Rust's `db::APPLICATION_STATUSES`, word for word; `lib/applications.ts`
+ * says how each reads.
+ */
+export type ApplicationStatus =
+  | "applied"
+  | "screening"
+  | "interview_scheduled"
+  | "interviewing"
+  | "interviewed"
+  | "offer"
+  | "accepted"
+  | "rejected"
+  | "withdrawn"
+  | "ghosted";
+
+/** One change of status (`db::ApplicationEvent`). */
+export interface ApplicationEvent {
+  /** What an Undo names. */
+  id: number;
+  /** What it moved to; `null` when it went back to "not applied". */
+  status: ApplicationStatus | null;
+  /** RFC 3339, the instant the change was made. */
+  at: string;
+  /** Recorded from an application tracked before history was kept; nothing earlier is known. */
+  backfilled: boolean;
+}
 
 export interface Application {
   url: string;
   status: ApplicationStatus | null;
   updated_at: string | null;
   note: string | null;
+  /** Every change of status, oldest first. */
+  history: ApplicationEvent[];
 }
 
 export const getApplications = () => invoke<Application[]>("get_applications");
 
+/** The history entry the change wrote, or `null` when only the note moved. */
 export const setApplication = (url: string, status: ApplicationStatus | null, note: string | null) =>
-  invoke<void>("set_application", { url, status, note });
+  invoke<ApplicationEvent | null>("set_application", { url, status, note });
+
+/** Takes back one change and its history entry; the application as it now stands. */
+export const undoApplicationChange = (url: string, id: number) =>
+  invoke<Application | null>("undo_application_change", { url, id });
 
 /** Per term, the postings whose fetched description has a word starting with it. */
 export const searchDescriptions = (terms: string[]) =>

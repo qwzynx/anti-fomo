@@ -8,7 +8,7 @@
  */
 
 import * as api from "./api";
-import type { FreshnessLabel, HubSort, Modality, TypeFilter } from "./filters";
+import type { AppliedFilter, FreshnessLabel, HubSort, Modality, TypeFilter } from "./filters";
 
 export type DeadlineFilter = "Any" | "Has deadline" | "Closing this week";
 
@@ -28,6 +28,8 @@ export interface RolesFilters {
   payDisclosed: boolean;
   deadline: DeadlineFilter;
   goodMatchOnly: boolean;
+  /** Whether you have applied, per the tracker. */
+  applied: AppliedFilter;
   sort: HubSort;
 }
 
@@ -53,6 +55,7 @@ export const DEFAULT_FILTERS: RolesFilters = {
   payDisclosed: false,
   deadline: "Any",
   goodMatchOnly: false,
+  applied: "Any",
   sort: "Best match",
 };
 

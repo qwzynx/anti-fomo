@@ -157,6 +157,7 @@ pub fn run() {
             commands::delete_pasted_posting,
             commands::search_descriptions,
             commands::set_application,
+            commands::undo_application_change,
             commands::get_applications,
             commands::feed_status,
             commands::refresh,

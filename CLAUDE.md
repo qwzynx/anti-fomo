@@ -171,20 +171,26 @@ Everything ships from `/app`:
     go through that one gate.
   - `db.rs` — SQLite via `rusqlite` (bundled). Items are a rebuildable cache keyed
     by URL. `settings`, `item_state`, `job_details`, `resumes`,
-    `resume_variants` and `pasted_postings` are the durable tables and must survive a schema bump, so
+    `resume_variants`, `pasted_postings` and `application_history` are the durable tables and must survive a schema bump, so
     they are created with `IF NOT EXISTS` and never dropped. **Additive schema
     goes in `open()`, not `migrate`**: a version bump drops the items cache and
     costs a full re-scrape, so new durable columns (`ensure_application_columns`
-    — the tracker's `app_status`/`app_updated_at`/`app_note` on `item_state`)
-    and the description index (`ensure_text_index`) are idempotent steps run on
-    every open. `job_text` is a contentless FTS5 index over `job_details`, kept
+    — the tracker's `app_status`/`app_updated_at`/`app_note` on `item_state`),
+    the tracker's dated log of status changes (`ensure_application_history`,
+    whose `NOT EXISTS` backfill gives an application tracked before it one
+    step) and the description index (`ensure_text_index`) are idempotent steps
+    run on every open. `app_status` is the current status and the history is
+    the record behind it: every change writes both in one transaction, an Undo
+    (`undo_application_change`) deletes its row and re-reads the status from
+    what is left, and saving a role whose state row was cleared restores the
+    status from its history. `job_text` is a contentless FTS5 index over `job_details`, kept
     in step by triggers and keyed through `job_text_ids` (an `INTEGER PRIMARY
     KEY`, because `VACUUM` may renumber a TEXT-keyed table's rowids); inside a
     trigger the outer upsert's conflict policy overrides `OR IGNORE`, so guard
     inserts with `NOT EXISTS`. `search_details` answers per term so the UI can
     AND terms across a row's own fields and its description. `clear_data`
-    empties the cache and leaves the résumés: a feed can be refetched and a
-    work history cannot. **Deleting rows does not shrink the file.** Freed
+    empties the cache and leaves the résumés and the application history: a
+    feed can be refetched and a work history cannot. **Deleting rows does not shrink the file.** Freed
     pages go on a freelist and are reused, so without help the store sits at
     its own high-water mark forever and the retention sweep returns nothing to the
     disk. `open` puts the file in incremental auto-vacuum — converting one that

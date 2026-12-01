@@ -68,7 +68,7 @@
     const saved = feed.status?.saved_count ?? 0;
     const ok = await confirm({
       title: "Delete everything collected on this device?",
-      body: `Every cached posting and description${saved > 0 ? `, and your ${saved} saved item${saved === 1 ? "" : "s"},` : ""} will be deleted. Your field, interests, skills and résumés are kept. This cannot be undone.`,
+      body: `Every cached posting and description${saved > 0 ? `, and your ${saved} saved item${saved === 1 ? "" : "s"},` : ""} will be deleted. Your field, interests, skills, résumés and application history are kept. This cannot be undone.`,
       confirmLabel: "Delete everything",
       danger: true,
     });
@@ -428,8 +428,9 @@
       cached item{(feed.status?.item_count ?? 0) === 1 ? "" : "s"}, every fetched job
       description, and all
       {feed.status?.saved_count ?? 0} saved item{(feed.status?.saved_count ?? 0) === 1 ? "" : "s"}
-      along with what you've hidden and read. Your field, interests and skills are kept, and the
-      feed refills on the next refresh. This cannot be undone.
+      along with what you've hidden and read. Your field, interests, skills, résumés and the
+      history of your applications are kept — save a role again and its status comes back — and
+      the feed refills on the next refresh. This cannot be undone.
     </p>
 
     <button

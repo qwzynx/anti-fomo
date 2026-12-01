@@ -16,6 +16,7 @@ import type {
   SetupOptions,
   SkillCategory,
 } from "./api";
+import { isInPlay, statusLabel } from "./applications";
 import { MIN_SKILLS_TO_SHOW } from "./skills";
 import { toast } from "./toast.svelte";
 
@@ -405,13 +406,25 @@ export const feed = {
     return seenUrls.has(url);
   },
 
-  /** Saved roles with an application still in play: applied, interviewing or an offer. */
+  /** Saved roles with an application still in play: applied, screening, interviewing or an offer. */
   get activeApplications(): number {
     let n = 0;
     for (const [url, a] of applications) {
-      if (savedUrls.has(url) && (a.status === "applied" || a.status === "interviewing" || a.status === "offer")) n++;
+      if (savedUrls.has(url) && isInPlay(a.status)) n++;
     }
     return n;
+  },
+
+  /**
+   * The roles the reader has applied to, whatever came of it — for the Roles
+   * page's "Not applied" chip. Built per read, so a filter pass asks once and
+   * does a `Set` lookup per row; only read it when that chip is on, since
+   * reading it subscribes to every application.
+   */
+  get appliedUrls(): ReadonlySet<string> {
+    const urls = new Set<string>();
+    for (const [url, a] of applications) if (a.status !== null && savedUrls.has(url)) urls.add(url);
+    return urls;
   },
 
   /** Where an application stands, for a saved role that has one. */
@@ -883,14 +896,45 @@ export const feed = {
       status,
       note: nextNote,
       updated_at: statusChanged ? new Date().toISOString() : (previous?.updated_at ?? null),
+      history: previous?.history ?? [],
     });
+    const wasSaved = savedUrls.has(item.url);
     try {
-      if (!savedUrls.has(item.url)) await this.toggleSaved(item, { quiet: true });
-      await api.setApplication(item.url, status, nextNote);
+      if (!wasSaved) await this.toggleSaved(item, { quiet: true });
+      const event = await api.setApplication(item.url, status, nextNote);
+      if (!event) return;
+      // Rust's instant rather than the optimistic one, so the row's date and
+      // its last step agree. Appended to whatever the entry holds *now* and
+      // put in id order, so two quick changes cannot drop each other's step.
+      const current = applications.get(item.url);
+      if (current) {
+        const history = [...current.history.filter((e) => e.id !== event.id), event].sort((a, b) => a.id - b.id);
+        applications.set(item.url, { ...current, updated_at: event.at, history });
+      }
+      toast.success(status ? `Marked ${statusLabel(status)}` : "Marked not applied", {
+        label: "Undo",
+        run: () => this.undoApplicationChange(item, event.id, { unsave: !wasSaved }),
+      });
     } catch (e) {
       if (previous) applications.set(item.url, previous);
       else applications.delete(item.url);
       toast.error("update the application", e);
+    }
+  },
+
+  /**
+   * Takes back one change of status, history entry and all. `unsave` when
+   * the change is what saved the role: with nothing left to track, the Undo
+   * takes the save back too, so it leaves things as they were.
+   */
+  async undoApplicationChange(item: ScrapedItem, id: number, { unsave = false }: { unsave?: boolean } = {}) {
+    try {
+      const after = await api.undoApplicationChange(item.url, id);
+      if (after) applications.set(item.url, after);
+      else applications.delete(item.url);
+      if (unsave && after === null && savedUrls.has(item.url)) await this.toggleSaved(item, { quiet: true });
+    } catch (e) {
+      toast.error("undo that change", e);
     }
   },
 

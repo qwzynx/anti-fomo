@@ -1583,19 +1583,36 @@ pub fn open_log_dir(app: AppHandle) -> CmdResult<()> {
 }
 
 /// Records where an application to a saved role stands, and a note on it.
-/// Does not touch the ranking, so nothing is invalidated.
+/// Returns the history entry a change of status wrote, for an Undo to name;
+/// `None` when only the note moved.
+///
+/// Does not touch the ranking — no list read looks at the tracker — so
+/// nothing is invalidated, and the same holds for the undo below.
 #[tauri::command(async)]
 pub fn set_application(
     state: State<'_, AppState>,
     url: String,
     status: Option<String>,
     note: Option<String>,
-) -> CmdResult<()> {
+) -> CmdResult<Option<db::ApplicationEvent>> {
     let conn = state.db.lock_recover();
     db::set_application(&conn, &url, status.as_deref(), note.as_deref()).map_err(err)
 }
 
-/// Every saved role's application status and note.
+/// Takes back one change of status and its history entry, and returns the
+/// application as it now stands (`None` once nothing is left to track).
+#[tauri::command(async)]
+pub fn undo_application_change(
+    state: State<'_, AppState>,
+    url: String,
+    id: i64,
+) -> CmdResult<Option<db::Application>> {
+    let conn = state.db.lock_recover();
+    db::undo_application_change(&conn, &url, id).map_err(err)?;
+    db::load_application(&conn, &url).map_err(err)
+}
+
+/// Every saved role's application status, note and history.
 #[tauri::command(async)]
 pub fn get_applications(state: State<'_, AppState>) -> CmdResult<Vec<db::Application>> {
     let conn = state.db.lock_recover();

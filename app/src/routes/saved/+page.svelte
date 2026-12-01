@@ -1,8 +1,18 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import type { ApplicationStatus, ScrapedItem } from "$lib/api";
-  import { APPLICATION_STAGES, stageBadgeClass, stageLabel } from "$lib/applications";
+  import type { ScrapedItem } from "$lib/api";
+  import {
+    APPLICATION_STATUSES,
+    isStatus,
+    isTrackingStage,
+    matchesStage,
+    parseStage,
+    stageCounts as countStages,
+    statusDotClass,
+    statusLabel,
+    type StageFilter,
+  } from "$lib/applications";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import InfiniteScroll from "$lib/components/InfiniteScroll.svelte";
   import ItemDetail from "$lib/components/ItemDetail.svelte";
@@ -11,17 +21,17 @@
   import PageHeader from "$lib/components/PageHeader.svelte";
   import RowSkeleton from "$lib/components/RowSkeleton.svelte";
   import { feed } from "$lib/feed.svelte";
+  import { agoShort } from "$lib/elapsed";
   import { Bookmark, ListChecks } from "$lib/icons";
-  import { eventDate, monthDay } from "$lib/item";
+  import { eventDate } from "$lib/item";
 
   // What you kept, as a mailbox: a list beside the item, filtered by kind and,
   // for roles, by where your application stands. The sidebar's "Applications"
   // is this same view at `?stage=active`, so the tracker is not a second place
-  // to keep in step with the first.
+  // to keep in step with the first. Any filter on application status is the
+  // Applications view; "any" and "not applied" are Saved.
 
   type Kind = "All" | "Roles" | "Reading" | "Events";
-  /** "any", "none" (saved, not applied), "active" (applied → offer) or one stage. */
-  type Stage = "any" | "none" | "active" | ApplicationStatus;
 
   const KINDS: { key: Kind; types: ScrapedItem["item_type"][] }[] = [
     { key: "All", types: ["Internship", "Job", "Article", "Event"] },
@@ -46,10 +56,10 @@
   });
 
   /** The stage lives in the URL, so the sidebar can link straight to it. */
-  const stage = $derived((page.url.searchParams.get("stage") as Stage | null) ?? "any");
-  const tracking = $derived(stage === "active");
+  const stage = $derived(parseStage(page.url.searchParams.get("stage")));
+  const tracking = $derived(isTrackingStage(stage));
 
-  function setStage(next: Stage) {
+  function setStage(next: StageFilter) {
     const url = new URL(page.url);
     if (next === "any") url.searchParams.delete("stage");
     else url.searchParams.set("stage", next);
@@ -61,11 +71,7 @@
 
   function stageMatches(i: ScrapedItem): boolean {
     if (stage === "any") return true;
-    if (!isRole(i)) return false;
-    const s = stageOf(i);
-    if (stage === "none") return s === null;
-    if (stage === "active") return s === "applied" || s === "interviewing" || s === "offer";
-    return s === stage;
+    return isRole(i) && matchesStage(stageOf(i), stage);
   }
 
   const kindTypes = $derived(
@@ -78,16 +84,8 @@
     new Map(KINDS.map((k) => [k.key, feed.saved.filter((i) => k.types.includes(i.item_type)).length])),
   );
 
-  /** Counts per stage over the saved roles, for the stage chips. */
-  const stageCounts = $derived.by(() => {
-    const counts = new Map<string, number>([["none", 0]]);
-    for (const i of feed.saved) {
-      if (!isRole(i)) continue;
-      const s = stageOf(i) ?? "none";
-      counts.set(s, (counts.get(s) ?? 0) + 1);
-    }
-    return counts;
-  });
+  /** Counts per filter over the saved roles, for the stage chips — one pass. */
+  const stageCounts = $derived(countStages(feed.saved.filter(isRole).map(stageOf)));
 
   // Back to the top when the filter changes.
   $effect(() => {
@@ -103,15 +101,14 @@
   });
 
   /**
-   * The row's trailing text: a role's stage and when it moved, an event's
-   * countdown; otherwise the row's own default.
+   * The row's trailing text: a role's status and how long it has sat there,
+   * an event's countdown; otherwise the row's own default.
    */
   function metaFor(item: ScrapedItem): string | undefined {
     if (isRole(item)) {
       const app = feed.application(item.url);
       if (!app?.status) return undefined;
-      const d = app.updated_at ? monthDay(app.updated_at) : null;
-      return `${stageLabel(app.status)}${d ? ` · ${d.month} ${Number(d.day)}` : ""}`;
+      return `${statusLabel(app.status)}${app.updated_at ? ` · ${agoShort(app.updated_at)}` : ""}`;
     }
     if (item.item_type !== "Event") return undefined;
     const days = Math.round((new Date(eventDate(item)).getTime() - Date.now()) / 86400000);
@@ -121,26 +118,46 @@
     return when.charAt(0).toUpperCase() + when.slice(1);
   }
 
-  const subtitle = $derived(
-    feed.loading
-      ? "Loading…"
-      : tracking
-        ? `${list.length} in play — applied, interviewing or with an offer`
-        : `${feed.saved.length} kept on this device, even after they leave the feed`,
-  );
+  const subtitle = $derived.by(() => {
+    if (feed.loading) return "Loading…";
+    const n = list.length;
+    switch (stage) {
+      case "any":
+      case "none":
+        return `${feed.saved.length} kept on this device, even after they leave the feed`;
+      case "active":
+        return `${n} in play — applied, screening, interviewing or with an offer`;
+      case "tracked":
+        return `${n} application${n === 1 ? "" : "s"}, wherever they stand`;
+      case "closed":
+        return `${n} decided — accepted, rejected, withdrawn or ghosted`;
+      default:
+        return `${n} marked ${statusLabel(stage)}`;
+    }
+  });
 
-  const stageChips = $derived([
-    { key: "any" as Stage, label: "Any stage", count: null as number | null },
-    { key: "none" as Stage, label: "Not applied", count: stageCounts.get("none") ?? 0 },
-    { key: "active" as Stage, label: "In play", count: null as number | null },
-    ...APPLICATION_STAGES.map((s) => ({
-      key: s.value as Stage,
-      label: s.label,
-      count: stageCounts.get(s.value) ?? 0,
-    })),
+  /** Groups first, then each status — a status chip only once something has it. */
+  const stageChips = $derived<{ key: StageFilter; label: string; count: number | null }[]>([
+    { key: "any", label: "Any stage", count: null },
+    { key: "none", label: "Not applied", count: stageCounts.get("none") ?? 0 },
+    { key: "tracked", label: "All applications", count: stageCounts.get("tracked") ?? 0 },
+    { key: "active", label: "In play", count: stageCounts.get("active") ?? 0 },
+    { key: "closed", label: "Closed", count: stageCounts.get("closed") ?? 0 },
+    ...APPLICATION_STATUSES.map((s) => ({ key: s.value, label: s.label, count: stageCounts.get(s.value) ?? 0 })),
   ]);
 
-  const isStage = (k: Stage): k is ApplicationStatus => k !== "any" && k !== "none" && k !== "active";
+  /** The empty view's wording, for a filter that matched nothing. */
+  const emptyTitle = $derived(
+    stage === "active"
+      ? "No applications in play"
+      : stage === "closed"
+        ? "No decided applications"
+        : stage === "tracked"
+          ? "No applications yet"
+          : isStatus(stage)
+            ? `Nothing marked ${statusLabel(stage)}`
+            : "Nothing here",
+  );
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
@@ -172,7 +189,7 @@
     {/snippet}
   </PageHeader>
 
-  {#if (kind === "All" || kind === "Roles" || tracking) && (stageCounts.size > 1 || stage !== "any")}
+  {#if (kind === "All" || kind === "Roles" || tracking) && ((stageCounts.get("tracked") ?? 0) > 0 || stage !== "any")}
     <div class="shrink-0 border-b border-line">
       <div
         class="scrollbar-hide flex items-center gap-1.5 overflow-x-auto px-4 py-2"
@@ -190,8 +207,8 @@
                 ? 'bg-brand font-semibold text-brand-fg'
                 : 'border border-line bg-surface font-medium text-muted hover:text-foreground'}"
             >
-              {#if isStage(chip.key)}
-                <span class="h-2 w-2 rounded-full {stageBadgeClass(chip.key)}"></span>
+              {#if isStatus(chip.key)}
+                <span class="h-2 w-2 rounded-full {statusDotClass(chip.key)}"></span>
               {/if}
               {chip.label}
               {#if chip.count !== null}
@@ -218,9 +235,9 @@
     {:else if list.length === 0}
       <EmptyState
         icon={tracking ? ListChecks : Bookmark}
-        title={tracking ? "No applications in play" : "Nothing here"}
+        title={emptyTitle}
         body={tracking
-          ? "Open a saved role and mark it Applied — it will be tracked here through interviews and offers."
+          ? "Open a saved role and mark it Applied — it will be tracked here through screening, interviews and offers, with the date of every step."
           : "You have saved items, just none that match this view."}
         actionLabel="Show everything saved"
         onAction={() => {
