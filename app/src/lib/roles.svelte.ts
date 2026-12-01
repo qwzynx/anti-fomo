@@ -72,8 +72,11 @@ let loading: Promise<void> | null = null;
 let ready = $state(false);
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Reads a stored blob over the defaults, dropping anything of the wrong shape. */
-function revive(raw: string | null): RolesFilters {
+/**
+ * Reads a stored blob over the defaults, dropping anything of the wrong shape.
+ * Exported for Saved, whose filters are the same shape stored under its own key.
+ */
+export function revive(raw: string | null): RolesFilters {
   if (!raw) return { ...structuredClone(DEFAULT_FILTERS) };
   try {
     const parsed = JSON.parse(raw) as Partial<RolesFilters>;

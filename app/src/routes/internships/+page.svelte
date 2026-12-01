@@ -8,41 +8,16 @@
   import ItemModal from "$lib/components/ItemModal.svelte";
   import ItemRow from "$lib/components/ItemRow.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
+  import RoleFilterBar from "$lib/components/RoleFilterBar.svelte";
   import RowSkeleton from "$lib/components/RowSkeleton.svelte";
   import SavedSearches from "$lib/components/SavedSearches.svelte";
   import SortMenu from "$lib/components/SortMenu.svelte";
   import { feed } from "$lib/feed.svelte";
-  import { Briefcase, ChevronDown, Filter, Search, X } from "$lib/icons";
-  import {
-    APPLIED_FILTERS,
-    DEADLINES,
-    FRESHNESS,
-    HUB_DISCIPLINES,
-    INTEREST_SPECIALTY,
-    MODALITIES,
-    PAY_FLOORS,
-    SPECIALTIES,
-    TYPES,
-    activeFilterCount,
-    byQueryTier,
-    filterRoles,
-    locationOptions,
-    sortItems,
-    toggle,
-    type AppliedFilter,
-    type FreshnessLabel,
-    type Modality,
-    type TypeFilter,
-  } from "$lib/filters";
-  import * as api from "$lib/api";
-  import {
-    highlightTerms,
-    indexableTerms,
-    parseQuery,
-    search,
-    type DescriptionHits,
-  } from "$lib/query";
-  import { roles, type DeadlineFilter } from "$lib/roles.svelte";
+  import { Briefcase, Search, X } from "$lib/icons";
+  import { descriptionHits } from "$lib/descriptionSearch.svelte";
+  import { activeFilterCount, byQueryTier, filterRoles, sortItems } from "$lib/filters";
+  import { highlightTerms, parseQuery, search } from "$lib/query";
+  import { roles } from "$lib/roles.svelte";
 
   // The job-board layout: a scrolling result list beside a detail pane that
   // stays put. Below lg there is no room for two columns, so the list goes full
@@ -57,7 +32,6 @@
   const f = roles.filters;
 
   let selected = $state<ScrapedItem | null>(null);
-  let moreOpen = $state(false);
   let searchInput = $state<HTMLInputElement | null>(null);
   let listEl = $state<HTMLElement | null>(null);
 
@@ -111,44 +85,12 @@
   }
 
   const items = $derived(feed.internships);
-  const allSources = $derived([...new Set(items.map((i) => i.source_platform))].sort());
-  const locations = $derived(locationOptions(feed.setupOptions.regions));
-  const levels = $derived(feed.setupOptions.seniority);
 
   const parsed = $derived(parseQuery(roles.filters.query));
   const marks = $derived(highlightTerms(parsed));
 
-  /**
-   * What the full-text index says about the query's words, for the postings
-   * whose description mentions one. Arrives a beat after the row matches; a
-   * stale answer (the query moved on) is dropped by its key.
-   */
-  let described = $state.raw<{ key: string; hits: DescriptionHits } | null>(null);
-  const describedKey = $derived(indexableTerms(parsed).join(" "));
-  $effect(() => {
-    const key = describedKey;
-    if (!key) {
-      described = null;
-      return;
-    }
-    let live = true;
-    api.searchDescriptions(key.split(" ")).then(
-      (raw) => {
-        if (!live) return;
-        const hits: DescriptionHits = new Map();
-        for (const [term, urls] of Object.entries(raw)) hits.set(term, new Set(urls));
-        described = { key, hits };
-      },
-      () => {
-        // The rows' own text still answers; the index is a bonus.
-        if (live) described = null;
-      },
-    );
-    return () => {
-      live = false;
-    };
-  });
-  const descriptionHits = $derived(described?.key === describedKey ? described.hits : undefined);
+  /** Postings whose fetched description matches, which the rows alone cannot tell. */
+  const described = descriptionHits(() => parsed);
 
   /**
    * Search first, over the stable snapshot whose index is memoized on it, then
@@ -159,7 +101,7 @@
     // A plain copy for the pass: the filter reads a dozen fields per row, and
     // through the reactive proxy that is a dozen tracked reads times 40,000.
     const f = $state.snapshot(roles.filters);
-    const hits = search(items, parsed, descriptionHits);
+    const hits = search(items, parsed, described.hits);
     // Read only while the chip is on: it subscribes this pass to every
     // change in the tracker, and with the chip off none of them matter.
     const applied = f.applied === "Any" ? undefined : feed.appliedUrls;
@@ -185,138 +127,7 @@
     if (!selected || !resultUrls.has(selected.url)) selected = result[0] ?? null;
   });
 
-  // --- chips ---
-
-  type Chip = { key: string; label: string; active: boolean; onToggle: () => void };
-
-  /**
-   * The chips on the bar itself: everything currently on, then a few worth
-   * reaching for, chosen from the reader's own profile — their home region,
-   * the specialties their interests name, the levels they said they want —
-   * rather than one city and one stack for everybody.
-   */
-  const quickChips = $derived.by(() => {
-    const chips: Chip[] = [];
-    const p = feed.prefs;
-
-    for (const t of TYPES) {
-      if (t === "All") continue;
-      // Only offer the kind the reader collects both of; with one, the chip filters nothing.
-      if (!(p.internships && p.jobs) && f.type !== t) continue;
-      chips.push({
-        key: `type:${t}`,
-        label: t === "Job" ? "Jobs" : "Internships",
-        active: f.type === t,
-        onToggle: () => (f.type = f.type === t ? "All" : t),
-      });
-    }
-
-    for (const m of MODALITIES) {
-      if (m === "All") continue;
-      if (m === "Remote" || f.modality === m)
-        chips.push({
-          key: `mode:${m}`,
-          label: m,
-          active: f.modality === m,
-          onToggle: () => (f.modality = f.modality === m ? "All" : m),
-        });
-    }
-
-    const home = feed.homeRegion;
-    for (const l of locations) {
-      if (l === home || f.locations.includes(l))
-        chips.push({
-          key: `loc:${l}`,
-          label: l,
-          active: f.locations.includes(l),
-          onToggle: () => (f.locations = toggle(f.locations, l)),
-        });
-    }
-
-    const fromInterests = new Set(
-      feed.interests.map((i) => INTEREST_SPECIALTY[i]).filter(Boolean).slice(0, 2),
-    );
-    for (const s of SPECIALTIES) {
-      if (fromInterests.has(s) || f.specialties.includes(s))
-        chips.push({
-          key: `spec:${s}`,
-          label: s,
-          active: f.specialties.includes(s),
-          onToggle: () => (f.specialties = toggle(f.specialties, s)),
-        });
-    }
-
-    const wantedLevels = new Set(feed.targetSeniority);
-    for (const l of levels) {
-      if (wantedLevels.has(l) || f.seniority.includes(l))
-        chips.push({
-          key: `lvl:${l}`,
-          label: l,
-          active: f.seniority.includes(l),
-          onToggle: () => (f.seniority = toggle(f.seniority, l)),
-        });
-    }
-
-    const week = FRESHNESS[2].label;
-    for (const fr of FRESHNESS) {
-      if (fr.label === "Any time") continue;
-      if (fr.label === week || f.freshness === fr.label)
-        chips.push({
-          key: `fresh:${fr.label}`,
-          label: fr.label === week ? "Posted this week" : fr.label,
-          active: f.freshness === fr.label,
-          onToggle: () => (f.freshness = f.freshness === fr.label ? "Any time" : fr.label),
-        });
-    }
-
-    if (f.deadline !== "Any")
-      chips.push({
-        key: "deadline",
-        label: f.deadline,
-        active: true,
-        onToggle: () => (f.deadline = "Any"),
-      });
-    if (f.minPay !== null)
-      chips.push({
-        key: "pay",
-        label: `${formatK(f.minPay)}+/yr`,
-        active: true,
-        onToggle: () => (f.minPay = null),
-      });
-    if (f.payDisclosed && f.minPay === null)
-      chips.push({ key: "paid", label: "States pay", active: true, onToggle: () => (f.payDisclosed = false) });
-
-    for (const s of f.sources)
-      chips.push({ key: `src:${s}`, label: s, active: true, onToggle: () => (f.sources = toggle(f.sources, s)) });
-
-    if (f.discipline !== "All")
-      chips.push({ key: "disc", label: f.discipline, active: true, onToggle: () => (f.discipline = "All") });
-
-    if (feed.skills.length > 0)
-      chips.push({
-        key: "match",
-        label: "60%+ skill match",
-        active: f.goodMatchOnly,
-        onToggle: () => (f.goodMatchOnly = !f.goodMatchOnly),
-      });
-
-    // Offered once there is something to hide: a reader who has applied
-    // somewhere is the one who wants those roles out of the way.
-    if (f.applied !== "Any")
-      chips.push({ key: "applied", label: f.applied, active: true, onToggle: () => (f.applied = "Any") });
-    else if (feed.appliedUrls.size > 0)
-      chips.push({ key: "applied", label: "Not applied", active: false, onToggle: () => (f.applied = "Not applied") });
-
-    // On before off, so what you have chosen reads left to right.
-    return [...chips.filter((c) => c.active), ...chips.filter((c) => !c.active)];
-  });
-
-  function formatK(n: number): string {
-    return `$${Math.round(n / 1000)}k`;
-  }
-
   const activeFilters = $derived(activeFilterCount(roles.filters));
-  const narrowed = $derived(activeFilters > 0 || !parsed.empty);
 
   function clearAll() {
     clearTimeout(draftTimer);
@@ -410,26 +221,6 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-{#snippet facet(label: string, options: readonly string[], current: string[], onToggle: (v: string) => void)}
-  <div class="flex flex-col gap-1.5">
-    <p class="eyebrow">{label}</p>
-    <div class="flex flex-wrap gap-1">
-      {#each options as option (option)}
-        {@const active = current.includes(option)}
-        <button
-          onclick={() => onToggle(option)}
-          aria-pressed={active}
-          class="chip {active
-            ? 'bg-brand text-brand-fg'
-            : 'border border-line bg-surface text-muted hover:border-subtle/60 hover:text-foreground'}"
-        >
-          {option}
-        </button>
-      {/each}
-    </div>
-  </div>
-{/snippet}
-
 <!--
   A view in three bands: the toolbar (search, saved searches, sort), a strip of
   filter chips, and the results. At lg the results are two panes side by side
@@ -473,78 +264,14 @@
     {/snippet}
   </PageHeader>
 
-  <!-- The filter strip. What is on is filled and carries a cross; nothing that
-       is on ever hides in the Filters drawer. -->
-  <div class="shrink-0 border-b border-line">
-    <div class="scrollbar-hide flex items-center gap-1.5 overflow-x-auto px-4 py-2 lg:flex-wrap">
-      <button
-        onclick={() => (moreOpen = !moreOpen)}
-        aria-expanded={moreOpen}
-        aria-controls="roles-filters"
-        class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors
-               {moreOpen || activeFilters > 0
-          ? 'border-brand/40 bg-brand-soft text-brand-soft-fg'
-          : 'border-line bg-surface text-muted hover:text-foreground'}"
-      >
-        <Filter size={12} strokeWidth={2.25} class="shrink-0" />
-        Filters
-        {#if activeFilters > 0}
-          <span class="tabular-nums">{activeFilters}</span>
-        {/if}
-        <ChevronDown size={12} strokeWidth={2.25} class="shrink-0 transition-transform {moreOpen ? 'rotate-180' : ''}" />
-      </button>
-      <span class="mx-0.5 h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
-      {#each quickChips as chip (chip.key)}
-        <button
-          onclick={chip.onToggle}
-          aria-pressed={chip.active}
-          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-[12px] transition-colors
-                 {chip.active
-            ? 'bg-brand font-semibold text-brand-fg'
-            : 'border border-line bg-surface font-medium text-muted hover:border-subtle/60 hover:text-foreground'}"
-        >
-          {chip.label}
-          {#if chip.active}
-            <X size={11} strokeWidth={2.5} class="shrink-0 opacity-80" />
-          {/if}
-        </button>
-      {/each}
-      {#if narrowed}
-        <button onclick={clearAll} class="ml-1 shrink-0 text-[12px] font-medium text-subtle hover:text-foreground">
-          Clear all
-        </button>
-      {/if}
-    </div>
-
-    {#if moreOpen}
-      <div
-        id="roles-filters"
-        class="pane animate-fade-in grid max-h-[45vh] gap-4 border-t border-line-soft bg-sidebar px-4 py-3 lg:grid-cols-3"
-      >
-        {@render facet("Type", TYPES.filter((t) => t !== "All"), f.type === "All" ? [] : [f.type], (v) => (f.type = f.type === v ? "All" : (v as TypeFilter)))}
-        {@render facet("Level", levels, f.seniority, (v) => (f.seniority = toggle(f.seniority, v)))}
-        {@render facet("Work mode", MODALITIES.filter((m) => m !== "All"), f.modality === "All" ? [] : [f.modality], (v) => (f.modality = f.modality === v ? "All" : (v as Modality)))}
-        {@render facet("Specialty", SPECIALTIES, f.specialties, (v) => (f.specialties = toggle(f.specialties, v)))}
-        {@render facet("Location", locations, f.locations, (v) => (f.locations = toggle(f.locations, v)))}
-        {@render facet("Posted within", FRESHNESS.map((fr) => fr.label), [f.freshness], (v) => (f.freshness = v as FreshnessLabel))}
-        {@render facet("Pay at least (per year)", PAY_FLOORS.map(formatK), f.minPay === null ? [] : [formatK(f.minPay)], (v) => {
-          const n = PAY_FLOORS.find((p) => formatK(p) === v) ?? null;
-          f.minPay = f.minPay === n ? null : n;
-        })}
-        {@render facet("Pay", ["States pay"], f.payDisclosed ? ["States pay"] : [], () => (f.payDisclosed = !f.payDisclosed))}
-        {@render facet("Deadline", DEADLINES.filter((d) => d !== "Any"), f.deadline === "Any" ? [] : [f.deadline], (v) => (f.deadline = f.deadline === v ? "Any" : (v as DeadlineFilter)))}
-        {@render facet("Your application", APPLIED_FILTERS.filter((a) => a !== "Any"), f.applied === "Any" ? [] : [f.applied], (v) => (f.applied = f.applied === v ? "Any" : (v as AppliedFilter)))}
-        {@render facet("Discipline", HUB_DISCIPLINES, [f.discipline], (v) => (f.discipline = v))}
-        <div class="lg:col-span-2">
-          {@render facet("Source", allSources, f.sources, (v) => (f.sources = toggle(f.sources, v)))}
-        </div>
-        <p class="text-[12px] text-subtle lg:col-span-3">
-          Level and pay only match postings that state them. Pay is compared per year, in the
-          posting's own currency.
-        </p>
-      </div>
-    {/if}
-  </div>
+  <RoleFilterBar
+    filters={f}
+    set={(patch) => roles.set(patch)}
+    {items}
+    searching={!parsed.empty}
+    onClear={clearAll}
+    id="roles-filters"
+  />
 
   <div class="min-h-0 flex-1">
     {#if feed.loading}

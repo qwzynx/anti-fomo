@@ -254,8 +254,8 @@ Everything ships from `/app`:
 - **`app/src`** — the Svelte UI. Routes are `/` (feed), `/internships`, `/saved`,
   `/resume`, `/resume/tailor` and `/settings`. **It is an app shell, not a
   page**: the root layout is exactly the window (`h-dvh`), with `Sidebar` at
-  `md:` and up (views with counts, Applications = `/saved?stage=active`, saved
-  searches, tools, sync status) and the bottom tab bar below it — the two are
+  `md:` and up (views with counts, saved searches, tools, sync status) and the
+  bottom tab bar below it — the two are
   never on screen together. Every route is a column: `PageHeader` is a
   one-line toolbar (title, count, an optional middle slot such as a search
   field, actions), and beneath it panes that scroll on their own (the `pane`
@@ -294,9 +294,18 @@ Everything ships from `/app`:
     cannot drift apart. Roles has its own search field as well as the ⌘K palette;
     both use `lib/query.ts` (AND-ed word-start terms, `"whole words"`,
     `-exclude`, `company:`), indexed once per list snapshot, plus Rust's
-    description hits. Its filter state lives in `lib/roles.svelte.ts`, outside
-    the page, persisted as `ui.roles_filters`; `filterRoles` in `lib/filters.ts`
-    is the one pass, shared with saved-search counts.
+    description hits (`lib/descriptionSearch.svelte.ts`). Its filter state lives
+    in `lib/roles.svelte.ts`, outside the page, persisted as `ui.roles_filters`;
+    `filterRoles` in `lib/filters.ts` is the one pass, shared with saved-search
+    counts and with Saved.
+  - `/saved` is searched and filtered the way Roles is: the same query syntax
+    and description hits, and the same chip strip and Filters drawer
+    (`RoleFilterBar`, which reads a page's filters and hands changes back
+    through `set` rather than writing into a prop). Its state is its own
+    (`lib/savedFilters.svelte.ts`, `ui.saved_filters`), so a Roles chip never
+    hides what was kept. Applications are not a view of their own: the
+    application status is a filter on Saved, in the URL as `?stage=`
+    (`lib/applications.ts`), which is what Today's "in play" tile links to.
   - **Feedback for an action is a toast** (`lib/toast.svelte.ts`), with an Undo
     where the action can be taken back. `feed.error` and its banner are only
     for a refresh that failed. Destructive actions ask through
