@@ -104,7 +104,7 @@
     const hits = search(items, parsed, described.hits);
     // Read only while the chip is on: it subscribes this pass to every
     // change in the tracker, and with the chip off none of them matter.
-    const applied = f.applied === "Any" ? undefined : feed.appliedUrls;
+    const applied = f.applied === "Any" ? undefined : feed.applicationStatuses;
     const kept = filterRoles(hits.items, f, (i) => feed.match(i), Date.now(), applied);
     const sorted = sortItems(kept, f.sort);
     return f.sort === "Best match" ? byQueryTier(sorted, hits.tier) : sorted;

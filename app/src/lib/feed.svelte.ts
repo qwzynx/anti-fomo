@@ -416,15 +416,16 @@ export const feed = {
   },
 
   /**
-   * The roles the reader has applied to, whatever came of it — for the Roles
-   * page's "Not applied" chip. Built per read, so a filter pass asks once and
-   * does a `Set` lookup per row; only read it when that chip is on, since
-   * reading it subscribes to every application.
+   * Where each role the reader has applied to stands, whatever came of it —
+   * for the "Your application" chips (Not applied, Applied, Rejected). Built
+   * per read, so a filter pass asks once and does a `Map` lookup per row;
+   * only read it when such a chip is on, since reading it subscribes to every
+   * application.
    */
-  get appliedUrls(): ReadonlySet<string> {
-    const urls = new Set<string>();
-    for (const [url, a] of applications) if (a.status !== null && savedUrls.has(url)) urls.add(url);
-    return urls;
+  get applicationStatuses(): ReadonlyMap<string, ApplicationStatus> {
+    const statuses = new Map<string, ApplicationStatus>();
+    for (const [url, a] of applications) if (a.status !== null && savedUrls.has(url)) statuses.set(url, a.status);
+    return statuses;
   },
 
   /** Where an application stands, for a saved role that has one. */

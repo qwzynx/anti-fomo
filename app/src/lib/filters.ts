@@ -5,7 +5,7 @@
 // all three into one chip bar, which is why what is left here is a single set
 // rather than a feed set and a hub set.
 
-import type { ScrapedItem } from "./api";
+import type { ApplicationStatus, ScrapedItem } from "./api";
 import { companyOf, payAnnualEquivalent } from "./item";
 
 export const FRESHNESS = [
@@ -210,10 +210,25 @@ export const DEADLINES = ["Any", "Has deadline", "Closing this week"] as const;
 
 /**
  * Whether the reader has applied: "Not applied" hides every role with a
- * status in the tracker, whatever came of it; "Applied" keeps only those.
+ * status in the tracker, whatever came of it; "Applied" keeps only those;
+ * "Rejected" keeps the ones that ended in a rejection.
  */
-export const APPLIED_FILTERS = ["Any", "Not applied", "Applied"] as const;
+export const APPLIED_FILTERS = ["Any", "Not applied", "Applied", "Rejected"] as const;
 export type AppliedFilter = (typeof APPLIED_FILTERS)[number];
+
+/** Whether a role whose tracker status is `status` (none: never applied) passes `want`. */
+function matchesApplied(want: AppliedFilter, status: ApplicationStatus | undefined): boolean {
+  switch (want) {
+    case "Any":
+      return true;
+    case "Not applied":
+      return status === undefined;
+    case "Applied":
+      return status !== undefined;
+    case "Rejected":
+      return status === "rejected";
+  }
+}
 
 /** The places a role can be filtered to: the setup form's regions plus the multi-region tag. */
 export function locationOptions(regions: string[]): string[] {
@@ -244,7 +259,7 @@ export interface RoleFilterInput {
 /** The coverage a "good match" chip demands. */
 export const GOOD_MATCH = 0.6;
 
-const NONE_APPLIED: ReadonlySet<string> = new Set();
+const NONE_APPLIED: ReadonlyMap<string, ApplicationStatus> = new Map();
 
 /**
  * Applies every chip to a list, cheapest test first and computing nothing the
@@ -253,18 +268,18 @@ const NONE_APPLIED: ReadonlySet<string> = new Set();
  * strings unless a specialty chip is on, `Set`s for membership, and the clock
  * read once.
  *
- * `applied` is the URLs of the roles the reader has applied to, needed only
- * when the application chip is on — a caller should not even build it
- * otherwise, since reading it subscribes to every change in the tracker.
+ * `applied` is the tracker status of each role the reader has applied to,
+ * needed only when the application chip is on — a caller should not even
+ * build it otherwise, since reading it subscribes to every change in the
+ * tracker.
  */
 export function filterRoles(
   items: readonly ScrapedItem[],
   f: RoleFilterInput,
   match: (item: ScrapedItem) => { have: number; total: number } | null,
   now = Date.now(),
-  applied: ReadonlySet<string> = NONE_APPLIED,
+  applied: ReadonlyMap<string, ApplicationStatus> = NONE_APPLIED,
 ): ScrapedItem[] {
-  const wantApplied = f.applied === "Any" ? null : f.applied === "Applied";
   const cutoff = freshnessCutoff(f.freshness);
   const cutoffIso = cutoff === -Infinity ? null : new Date(cutoff).toISOString();
   const sourceSet = f.sources.length > 0 ? new Set(f.sources) : null;
@@ -277,7 +292,7 @@ export function filterRoles(
     if (f.type !== "All" && item.item_type !== f.type) return false;
     if (f.discipline !== "All" && item.discipline !== f.discipline) return false;
     if (sourceSet && !sourceSet.has(item.source_platform)) return false;
-    if (wantApplied !== null && applied.has(item.url) !== wantApplied) return false;
+    if (f.applied !== "Any" && !matchesApplied(f.applied, applied.get(item.url))) return false;
 
     if (f.modality !== "All" || locationSet) {
       const tags = item.location_tags;

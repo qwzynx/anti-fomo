@@ -136,7 +136,7 @@
   const narrowed = $derived.by(() => {
     const snap = $state.snapshot(savedFilters.filters);
     const hits = search(feed.saved, parsed, described.hits);
-    const applied = snap.applied === "Any" ? undefined : feed.appliedUrls;
+    const applied = snap.applied === "Any" ? undefined : feed.applicationStatuses;
     const kept = filterRoles(hits.items, snap, (i) => feed.match(i), Date.now(), applied);
     return byQueryTier(kept, hits.tier);
   });

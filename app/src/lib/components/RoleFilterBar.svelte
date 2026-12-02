@@ -179,7 +179,7 @@
     // chip shows wherever it is set, so a stored filter is never invisible.
     if (f.applied !== "Any")
       chips.push({ key: "applied", label: f.applied, active: true, onToggle: () => set({ applied: "Any" }) });
-    else if (applied && feed.appliedUrls.size > 0)
+    else if (applied && feed.applicationStatuses.size > 0)
       chips.push({ key: "applied", label: "Not applied", active: false, onToggle: () => set({ applied: "Not applied" }) });
 
     // On before off, so what you have chosen reads left to right.

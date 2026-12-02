@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ScrapedItem } from "./api";
+import type { ApplicationStatus, ScrapedItem } from "./api";
 import { filterRoles, matchesSpecialty, sortItems } from "./filters";
 import { DEFAULT_FILTERS } from "./roles.svelte";
 
@@ -59,16 +59,22 @@ describe("filterRoles", () => {
   });
 
   it("hides or keeps the roles already applied to", () => {
-    const items = [role("Sent"), role("Fresh"), role("Also fresh")];
-    const applied = new Set([items[0].url]);
-    const titles = (a: typeof f.applied, set?: ReadonlySet<string>) =>
-      filterRoles(items, { ...f, applied: a }, none, now, set).map((i) => i.title);
+    const items = [role("Sent"), role("Turned down"), role("Fresh"), role("Also fresh")];
+    const applied = new Map<string, ApplicationStatus>([
+      [items[0].url, "interviewing"],
+      [items[1].url, "rejected"],
+    ]);
+    const titles = (a: typeof f.applied, statuses?: ReadonlyMap<string, ApplicationStatus>) =>
+      filterRoles(items, { ...f, applied: a }, none, now, statuses).map((i) => i.title);
     expect(titles("Not applied", applied)).toEqual(["Fresh", "Also fresh"]);
-    expect(titles("Applied", applied)).toEqual(["Sent"]);
-    expect(titles("Any", applied)).toHaveLength(3);
-    // With no set handed over, nothing counts as applied.
-    expect(titles("Not applied")).toHaveLength(3);
+    // Applied is every role with a status, whatever came of it.
+    expect(titles("Applied", applied)).toEqual(["Sent", "Turned down"]);
+    expect(titles("Rejected", applied)).toEqual(["Turned down"]);
+    expect(titles("Any", applied)).toHaveLength(4);
+    // With no statuses handed over, nothing counts as applied.
+    expect(titles("Not applied")).toHaveLength(4);
     expect(titles("Applied")).toEqual([]);
+    expect(titles("Rejected")).toEqual([]);
   });
 
   it("filters by an upcoming deadline", () => {

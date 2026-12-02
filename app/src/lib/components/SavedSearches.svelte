@@ -31,7 +31,7 @@
         s.filters,
         (i) => feed.match(i),
         Date.now(),
-        s.filters.applied === "Any" ? undefined : feed.appliedUrls,
+        s.filters.applied === "Any" ? undefined : feed.applicationStatuses,
       );
       let n = 0;
       for (const item of matched) if (item.timestamp > since) n++;
