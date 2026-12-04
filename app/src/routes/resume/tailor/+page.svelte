@@ -11,9 +11,11 @@
   import ThemePicker from "$lib/components/resume/ThemePicker.svelte";
   import {
     ArrowLeft,
+    ClipboardPaste,
     Download,
     Eye,
     FileText,
+    ListChecks,
     Loader,
     Palette,
     Replace,
@@ -21,6 +23,7 @@
     SlidersHorizontal,
   } from "$lib/icons";
   import * as api from "$lib/api";
+  import { logoFor } from "$lib/api";
   import type { ResumeVariant, ResumeView } from "$lib/api";
   import { outcomeMessage, saveResumePdf } from "$lib/resumeFile";
   import { resume } from "$lib/resume.svelte";
@@ -330,39 +333,61 @@
       ? `${item.title}${item.company ? ` · ${item.company}` : ""} — from “${resume.name}”`
       : `From “${resume.name}”`,
   );
+
+  const pasted = $derived(api.isPasted(url));
+  const logo = $derived(item && !pasted ? logoFor(item.url) : null);
+  let logoFailed = $state(false);
+  $effect(() => {
+    void url;
+    logoFailed = false;
+  });
 </script>
 
 <svelte:head><title>Tailored résumé · Anti-FOMO</title></svelte:head>
 
+{#snippet actionsBar(wide: boolean)}
+  {#if url}
+    <button onclick={back} class="tool" title="Back"><ArrowLeft size={15} /><span class={wide ? "" : "hidden sm:inline"}>Back</span></button>
+    <button onclick={() => goto("/resume/tailor")} class="tool" title="Tailor against a different job">
+      <Replace size={15} /><span class={wide ? "" : "hidden sm:inline"}>Change job</span>
+    </button>
+  {/if}
+  {#if hasOverrides}
+    <button
+      onclick={reset}
+      class="tool"
+      title="Clear every choice made for this posting and let the app pick once more"
+    >
+      <RotateCcw size={15} /><span class={wide ? "" : "hidden sm:inline"}>Start over</span>
+    </button>
+  {/if}
+  {#if view && wide}
+    <span class="hidden md:contents">{@render savePdf(true)}</span>
+  {/if}
+{/snippet}
+
+{#snippet savePdf(wide: boolean)}
+  <button
+    onclick={download}
+    disabled={busy}
+    class="btn-primary ml-1 disabled:opacity-50 {wide ? 'h-10 px-5 text-[14px]' : ''}"
+  >
+    {#if busy}<Loader size={15} class="animate-spin" />{:else}<Download size={15} />{/if}
+    Save PDF
+  </button>
+{/snippet}
+
 <div class="flex h-full min-h-0 flex-col">
-  <PageHeader title="Tailor résumé" {subtitle}>
+  <PageHeader title="Tailor résumé" {subtitle} desktop={false}>
+    <!-- The phone's header has room for the one action; the rest are on the
+         card below it. Without a posting it carries Back and nothing else. -->
     {#snippet actions()}
-      {#if url}
-        <button onclick={back} class="tool" title="Back"><ArrowLeft size={14} /><span class="hidden sm:inline">Back</span></button>
-        <button
-          onclick={() => goto("/resume/tailor")}
-          class="tool"
-          title="Tailor against a different job"
-        >
-          <Replace size={14} /><span class="hidden sm:inline">Change job</span>
-        </button>
-      {/if}
-      {#if hasOverrides}
-        <button onclick={reset} class="tool" title="Clear every choice made for this posting and let the app pick once more">
-          <RotateCcw size={14} /><span class="hidden sm:inline">Start over</span>
-        </button>
-      {/if}
-      {#if view}
-        <button onclick={download} disabled={busy} class="btn-primary ml-1 disabled:opacity-50">
-          {#if busy}<Loader size={14} class="animate-spin" />{:else}<Download size={14} />{/if}
-          Save PDF
-        </button>
-      {/if}
+      {#if view && url}{@render savePdf(false)}{:else}{@render actionsBar(false)}{/if}
     {/snippet}
   </PageHeader>
 
   {#if error}
-    <p class="shrink-0 border-b border-danger/30 bg-danger-soft px-4 py-2 text-[12.5px] text-danger" role="alert">
+    <p class="mx-4 mt-3 shrink-0 rounded-2xl bg-danger-soft px-4 py-3 text-[13px] text-danger sm:mx-6" role="alert">
       {error}
     </p>
   {/if}
@@ -382,85 +407,107 @@
       onAction={() => goto("/resume")}
     />
   {:else if view && variant && resume.doc}
-    <!-- One pane at a time below lg:, chosen here. -->
-    <div class="flex shrink-0 border-b border-line px-3 py-2 lg:hidden">
-      <div class="flex w-full items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Show">
+    <div class="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 py-3 sm:px-6 md:py-6">
+      <!-- What this version is for, and what to do with it. -->
+      <section class="card flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-5 md:py-4" aria-label="This version">
+        {#if logo && !logoFailed}
+          <img
+            src={logo}
+            alt=""
+            class="hidden h-12 w-12 shrink-0 rounded-2xl border border-line-soft bg-surface object-contain p-2 sm:block"
+            onerror={() => (logoFailed = true)}
+          />
+        {:else}
+          <span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-fg sm:flex">
+            {#if byHand}<ListChecks size={20} />{:else if pasted}<ClipboardPaste size={20} />{:else}<FileText
+                size={20}
+              />{/if}
+          </span>
+        {/if}
+        <div class="min-w-0 flex-1 basis-56">
+          <p class="eyebrow">{byHand ? "A version by hand" : "Tailored for"}</p>
+          <h1 class="truncate text-[18px] leading-tight font-bold md:text-[21px]">{item?.title ?? "This posting"}</h1>
+          <p class="truncate text-[13.5px] text-muted">
+            {#if item?.company}<span class="font-semibold text-brand">{item.company}</span> · {/if}from “{resume.name}” ·
+            {view.pages.length}
+            {view.pages.length === 1 ? "page" : "pages"}
+          </p>
+        </div>
+        <div class="-ml-2 flex shrink-0 items-center gap-1 md:ml-0">{@render actionsBar(true)}</div>
+      </section>
+
+      <!-- One card at a time below lg:, chosen here. -->
+      <div class="flex shrink-0 gap-2 lg:hidden" role="group" aria-label="Show">
         {#each [{ id: "edit", label: "Edit", icon: SlidersHorizontal }, { id: "preview", label: `Preview · ${view.pages.length} ${view.pages.length === 1 ? "page" : "pages"}`, icon: Eye }] as const as p (p.id)}
           {@const Icon = p.icon}
           <button
             onclick={() => (narrowPane = p.id)}
             aria-pressed={narrowPane === p.id}
-            class="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-[12.5px] font-medium transition-colors {narrowPane ===
-            p.id
-              ? 'bg-hover text-foreground'
-              : 'text-subtle hover:text-foreground'}"
+            class="pill flex-1 justify-center {narrowPane === p.id ? 'pill-on' : ''}"
           >
-            <Icon size={13} />
+            <Icon size={14} />
             {p.label}
           </button>
         {/each}
       </div>
-    </div>
 
-    <div class="flex min-h-0 flex-1">
-      <!-- The outline -->
-      <div
-        class="min-h-0 w-full flex-col lg:flex lg:w-[440px] lg:shrink-0 lg:border-r lg:border-line xl:w-[480px] {narrowPane ===
-        'edit'
-          ? 'flex'
-          : 'hidden'}"
-      >
-        <div class="flex shrink-0 items-center gap-1 border-b border-line px-3 pt-2">
-          {#each [{ id: "content", label: "Content", icon: SlidersHorizontal }, { id: "design", label: "Design", icon: Palette }] as const as t (t.id)}
-            {@const Icon = t.icon}
-            <button
-              onclick={() => (tab = t.id)}
-              aria-pressed={tab === t.id}
-              class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[13px] font-medium transition-colors {tab ===
-              t.id
-                ? 'border-brand text-foreground'
-                : 'border-transparent text-subtle hover:text-foreground'}"
-            >
-              <Icon size={13} />
-              {t.label}
-            </button>
-          {/each}
+      <div class="flex min-h-0 flex-1 gap-5">
+        <!-- The outline: its sections are cards on the ground, beside the page. -->
+        <div
+          class="min-h-0 w-full flex-col lg:flex lg:w-[460px] lg:shrink-0 xl:w-[500px] {narrowPane ===
+          'edit'
+            ? 'flex'
+            : 'hidden'}"
+        >
+          <div class="flex shrink-0 items-center gap-2 px-1 pb-3" role="group" aria-label="Edit">
+            {#each [{ id: "content", label: "Content", icon: SlidersHorizontal }, { id: "design", label: "Design", icon: Palette }] as const as t (t.id)}
+              {@const Icon = t.icon}
+              <button onclick={() => (tab = t.id)} aria-pressed={tab === t.id} class="pill {tab === t.id ? 'pill-on' : ''}">
+                <Icon size={14} />
+                {t.label}
+              </button>
+            {/each}
+          </div>
+
+          {#if tab === "design"}
+            <div class="pane card flex-1 px-5 py-5">
+              <ThemePicker
+                theme={view.theme}
+                options={resume.themes}
+                onChange={(next) => void applyVariant({ ...(variant ?? emptyVariant()), theme: next })}
+              />
+              <p class="mt-5 rounded-2xl bg-sidebar px-4 py-3 text-[12.5px] text-muted">
+                A design picked here applies to this posting only. The Design tab on your résumé sets the
+                default for every other one.
+              </p>
+            </div>
+          {:else}
+            {#key url}
+              <TailorPanel
+                doc={resume.doc}
+                {view}
+                {variant}
+                {byHand}
+                onVariant={(next) => void applyVariant(next)}
+                onSaveToResume={(id, text) => void saveToResume(id, text)}
+              />
+            {/key}
+          {/if}
         </div>
 
-        {#if tab === "design"}
-          <div class="pane flex-1 px-4 py-4">
-            <ThemePicker
-              theme={view.theme}
-              options={resume.themes}
-              onChange={(next) => void applyVariant({ ...(variant ?? emptyVariant()), theme: next })}
-            />
-            <p class="mt-4 text-[12px] text-subtle">
-              A design picked here applies to this posting only. The Design tab on your résumé sets
-              the default for every other one.
-            </p>
-          </div>
-        {:else}
-          {#key url}
-            <TailorPanel
-              doc={resume.doc}
-              {view}
-              {variant}
-              {byHand}
-              onVariant={(next) => void applyVariant(next)}
-              onSaveToResume={(id, text) => void saveToResume(id, text)}
-            />
-          {/key}
-        {/if}
-      </div>
-
-      <!-- The page -->
-      <div class="min-h-0 min-w-0 flex-1 flex-col lg:flex {narrowPane === 'preview' ? 'flex' : 'hidden'}">
-        <ResumePreview
-          pages={view.pages}
-          maxPages={view.theme.max_pages}
-          fill={view.fill}
-          label="Résumé tailored to {heading}"
-        />
+        <!-- The page -->
+        <div
+          class="card min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex {narrowPane === 'preview'
+            ? 'flex'
+            : 'hidden'}"
+        >
+          <ResumePreview
+            pages={view.pages}
+            maxPages={view.theme.max_pages}
+            fill={view.fill}
+            label="Résumé tailored to {heading}"
+          />
+        </div>
       </div>
     </div>
   {/if}

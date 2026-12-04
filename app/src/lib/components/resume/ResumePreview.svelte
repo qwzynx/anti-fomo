@@ -182,7 +182,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="@container flex h-full min-h-0 flex-col" role="region" aria-label={label} onkeydown={onKeydown}>
-  <div class="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
+  <div class="flex h-12 shrink-0 items-center gap-1 border-b border-line-soft px-2.5">
     <button
       onclick={() => go(current - 1)}
       disabled={current === 0}
@@ -204,7 +204,7 @@
     </button>
 
     <span
-      class="ml-1 hidden truncate rounded-[10px] px-2 py-0.5 text-[11px] font-semibold @sm:inline {over
+      class="ml-1 hidden truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold @sm:inline {over
         ? 'bg-star-soft text-star'
         : 'bg-job-soft text-job'}"
       title={over ? "Over the page limit set under Design" : "Within the page limit set under Design"}
@@ -218,7 +218,7 @@
     {/if}
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
-      <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Page view">
+      <div class="flex items-center rounded-full bg-hover p-0.5" role="group" aria-label="Page view">
         {#each [{ id: "paged", icon: File, title: "One page at a time" }, { id: "scroll", icon: Files, title: "Scroll through every page" }] as const as m (m.id)}
           {@const Icon = m.icon}
           <button
@@ -226,8 +226,8 @@
             aria-pressed={mode === m.id}
             aria-label={m.title}
             title={m.title}
-            class="flex h-6 w-7 items-center justify-center rounded-md transition-colors {mode === m.id
-              ? 'bg-hover text-foreground'
+            class="flex h-7 w-8 items-center justify-center rounded-full transition-colors {mode === m.id
+              ? 'bg-surface text-foreground shadow-card'
               : 'text-subtle hover:text-foreground'}"
           >
             <Icon size={13} />
@@ -235,13 +235,13 @@
         {/each}
       </div>
 
-      <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Zoom">
+      <div class="flex items-center rounded-full bg-hover p-0.5" role="group" aria-label="Zoom">
         <button
           onclick={zoomOut}
           disabled={zoom !== null && zoom <= STEPS[0]}
           aria-label="Zoom out"
           title="Zoom out (Ctrl −)"
-          class="flex h-6 w-6 items-center justify-center rounded-md text-subtle hover:text-foreground disabled:opacity-35"
+          class="flex h-7 w-7 items-center justify-center rounded-full text-subtle hover:text-foreground disabled:opacity-35"
         >
           <ZoomOut size={13} />
         </button>
@@ -249,9 +249,9 @@
           onclick={() => void setZoom(null)}
           aria-pressed={zoom === null}
           title={zoom === null ? "Fitted to the pane" : "Fit to the pane (Ctrl 0)"}
-          class="h-6 min-w-[3rem] rounded-md px-1 text-[11.5px] font-medium tabular-nums transition-colors {zoom === null
+          class="h-7 min-w-[3.25rem] rounded-full px-1.5 text-[11.5px] font-medium tabular-nums transition-colors {zoom === null
             ? 'text-subtle'
-            : 'text-foreground hover:bg-hover'}"
+            : 'text-foreground hover:bg-surface'}"
         >
           {zoom === null ? `Fit · ${percent}%` : `${percent}%`}
         </button>
@@ -260,7 +260,7 @@
           disabled={zoom !== null && zoom >= STEPS[STEPS.length - 1]}
           aria-label="Zoom in"
           title="Zoom in (Ctrl +)"
-          class="flex h-6 w-6 items-center justify-center rounded-md text-subtle hover:text-foreground disabled:opacity-35"
+          class="flex h-7 w-7 items-center justify-center rounded-full text-subtle hover:text-foreground disabled:opacity-35"
         >
           <ZoomIn size={13} />
         </button>
@@ -271,7 +271,7 @@
   <div class="flex min-h-0 flex-1">
     {#if pages.length > 1}
       <nav
-        class="pane hidden w-[92px] shrink-0 flex-col items-center gap-3 border-r border-line py-3 @xl:flex"
+        class="pane hidden w-[92px] shrink-0 flex-col items-center gap-3 border-r border-line-soft py-3 @xl:flex"
         aria-label="Pages"
       >
         {#each pages as p, n (n)}
@@ -306,7 +306,7 @@
       bind:clientHeight={stageH}
       onscroll={onScroll}
       tabindex="0"
-      class="min-w-0 flex-1 overflow-auto overscroll-contain bg-line-soft [scrollbar-gutter:stable] focus-visible:outline-none"
+      class="min-w-0 flex-1 overflow-auto overscroll-contain bg-sidebar [scrollbar-gutter:stable] focus-visible:outline-none"
     >
       {#if scale > 0}
         <!-- `w-max` with `min-w-full`, not a centring flex row alone: content

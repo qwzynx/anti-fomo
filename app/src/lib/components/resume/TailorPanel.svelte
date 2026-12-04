@@ -406,9 +406,9 @@
 
 {#snippet box(checked: boolean)}
   <span
-    class="flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors {checked
+    class="flex h-[18px] w-[18px] items-center justify-center rounded-[6px] border-[1.5px] transition-colors {checked
       ? 'border-brand bg-brand text-brand-fg'
-      : 'border-line bg-surface group-hover/box:border-brand'}"
+      : 'border-subtle/45 bg-surface group-hover/box:border-brand'}"
   >
     {#if checked}<Check size={11} strokeWidth={3.25} />{/if}
   </span>
@@ -422,7 +422,7 @@
         aria-pressed={item.on}
         {disabled}
         title={item.on ? `Leave ${item.name} off this version` : `Put ${item.name} back`}
-        class="inline-flex items-center gap-1 rounded-[10px] border px-1.5 py-0.5 text-[11.5px] font-medium transition-colors disabled:opacity-40 {item.on
+        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-colors disabled:opacity-40 {item.on
           ? 'border-line bg-surface text-foreground hover:border-brand'
           : 'border-dashed border-line text-subtle line-through decoration-1 hover:text-foreground'}"
       >
@@ -435,16 +435,14 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <!-- Filters stay put while the outline scrolls under them. -->
-  <div class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-    <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Show">
+  <div class="flex shrink-0 flex-wrap items-center gap-2 px-1 pb-3">
+    <div class="flex items-center gap-1.5" role="group" aria-label="Show">
       {#each FILTERS as f (f.id)}
         {@const n = f.id === "all" ? totals.all : f.id === "on" ? totals.on : totals.off}
         <button
           onclick={() => (filter = f.id)}
           aria-pressed={filter === f.id}
-          class="h-6 rounded-md px-2 text-[12px] font-medium transition-colors {filter === f.id
-            ? 'bg-hover text-foreground'
-            : 'text-subtle hover:text-foreground'}"
+          class="pill h-8 px-3 {filter === f.id ? 'pill-on' : ''}"
         >
           {f.label}
           <span class="ml-0.5 tabular-nums opacity-70">{n}</span>
@@ -454,7 +452,7 @@
     {#if skill}
       <button
         onclick={() => (skill = null)}
-        class="inline-flex h-7 items-center gap-1 rounded-[10px] bg-brand/10 px-2 text-[12px] font-medium text-brand"
+        class="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-[12.5px] font-semibold text-brand-soft-fg"
         aria-label="Stop filtering by {skill}"
       >
         Names {skill}
@@ -471,37 +469,39 @@
     </button>
   </div>
 
-  <div class="pane flex-1 space-y-4 px-3 py-3">
+  <div class="pane -mx-1 flex-1 space-y-4 px-1 pt-1 pb-6">
     <!-- What the posting asks for: one line until it is wanted. -->
     {#if byHand}
-      <p class="flex items-start gap-2 rounded-[10px] bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
-        <ListChecks size={14} class="mt-0.5 shrink-0 text-subtle" />
+      <p class="flex items-start gap-2.5 rounded-[20px] bg-hero px-4 py-3.5 text-[13px] text-muted">
+        <ListChecks size={16} class="mt-0.5 shrink-0 text-brand" />
         No job behind this version — tick what you want on it. Nothing is cut or moved for you; if
         it runs past the page limit, the preview says so.
       </p>
     {:else if view.required.length === 0}
-      <p class="flex items-start gap-2 rounded-[10px] bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
-        <Target size={14} class="mt-0.5 shrink-0 text-subtle" />
+      <p class="flex items-start gap-2.5 rounded-[20px] bg-hero px-4 py-3.5 text-[13px] text-muted">
+        <Target size={16} class="mt-0.5 shrink-0 text-brand" />
         This posting's page could not be read, so there are no skills to tailor against. Your full
         résumé is trimmed to the page limit only.
       </p>
     {:else}
-      <section class="card">
+      <section class="rounded-[20px] bg-hero">
         <button
           onclick={() => (matchOpen = !matchOpen)}
           aria-expanded={matchOpen}
-          class="flex w-full items-center gap-3 px-3 py-2.5 text-left"
+          class="flex w-full items-center gap-3 rounded-[20px] px-4 py-3.5 text-left"
         >
-          <Target size={15} class="shrink-0 text-brand" />
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-brand shadow-card">
+            <Target size={16} />
+          </span>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[13px]">
+            <p class="truncate text-[13.5px]">
               <span class="font-semibold">{view.covered.length} of {view.required.length}</span>
               <span class="text-muted">skills it asks for are on the page</span>
               {#if split}
                 <span class="text-subtle">· {mustCovered}/{view.must.length} must-haves</span>
               {/if}
             </p>
-            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-line-soft">
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-hero-line">
               <div class="h-full rounded-full bg-job transition-[width]" style="width: {coverage * 100}%"></div>
             </div>
           </div>
@@ -511,7 +511,7 @@
           />
         </button>
         {#if matchOpen}
-          <div class="border-t border-line-soft px-3 py-3">
+          <div class="border-t border-hero-line px-4 py-3.5">
             <div class="flex flex-wrap gap-1.5">
               {#each ordered as s (s)}
                 {@const covered = coveredSet.has(s)}
@@ -520,13 +520,13 @@
                   onclick={() => pickSkill(s)}
                   aria-pressed={skill === s}
                   title={`${optional ? "Nice to have. " : ""}Show the bullets that name ${s}`}
-                  class="inline-flex items-center gap-1 rounded-[10px] border px-2 py-0.5 text-[11.5px] font-medium transition-colors {optional
+                  class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors {optional
                     ? 'border-dashed'
                     : ''} {skill === s
                     ? 'border-brand bg-brand text-brand-fg'
                     : covered
                       ? 'border-transparent bg-job-soft text-job hover:border-job/40'
-                      : 'border-line text-subtle hover:border-brand hover:text-foreground'}"
+                      : 'border-line bg-surface text-subtle hover:border-brand hover:text-foreground'}"
                 >
                   {#if covered && skill !== s}<Check size={11} strokeWidth={3} />{/if}
                   {s}
@@ -555,19 +555,19 @@
       </section>
     {/if}
 
-    <label class="block">
-      <span class="eyebrow mb-1 block">Headline for this {byHand ? "version" : "posting"}</span>
+    <label class="card block px-4 py-3.5">
+      <span class="mb-1.5 block text-[13px] font-semibold text-muted">Headline for this {byHand ? "version" : "posting"}</span>
       <input
         value={variant.headline ?? ""}
         oninput={(e) => onHeadline(e.currentTarget.value)}
         placeholder={doc.contact.headline || "Optional — the line under your name"}
         maxlength="120"
-        class="control control-focus w-full text-[13px]"
+        class="control control-focus h-10 w-full rounded-xl"
       />
     </label>
 
     {#if frozen && over}
-      <div class="flex items-start gap-2 rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
+      <div class="flex items-start gap-2 rounded-2xl bg-star-soft px-4 py-3 text-[12.5px]">
         <CircleAlert size={13} class="mt-0.5 shrink-0 text-star" />
         <p class="min-w-0 flex-1 text-muted">
           <span class="font-semibold text-foreground">
@@ -577,14 +577,14 @@
         </p>
       </div>
     {:else if frozen && !byHand}
-      <p class="px-1 text-[11.5px] text-subtle">
+      <p class="px-2 text-[12px] text-subtle">
         The app picked these the first time you opened this posting. From now on only your ticks
         change the page — Start over in the toolbar lets it pick again.
       </p>
     {/if}
 
     {#if !frozen && view.dropped.length > 0 && filter !== "off"}
-      <div class="flex items-start gap-2 rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
+      <div class="flex items-start gap-2 rounded-2xl bg-star-soft px-4 py-3 text-[12.5px]">
         <CircleAlert size={13} class="mt-0.5 shrink-0 text-star" />
         <p class="min-w-0 flex-1 text-muted">
           <span class="font-semibold text-foreground">
@@ -614,8 +614,8 @@
     {/if}
 
     {#each shownModel as s (s.section.id)}
-      <section aria-label={s.section.title} data-sort-item class="rounded-[10px] data-[sorting]:bg-background data-[sorting]:shadow-lg">
-        <div class="mb-1.5 flex items-center gap-2 px-1">
+      <section aria-label={s.section.title} data-sort-item class="rounded-[20px] data-[sorting]:bg-background data-[sorting]:shadow-pop">
+        <div class="mb-2 flex items-center gap-2.5 px-2">
           {#if !narrowing && shownModel.length > 1}
             <button
               use:sortHandle={{ onMove: moveSection }}
@@ -636,11 +636,11 @@
           >
             {@render box(!s.off)}
           </button>
-          <h3 class="eyebrow min-w-0 flex-1 truncate {s.off ? 'line-through' : ''}">
+          <h3 class="min-w-0 flex-1 truncate text-[15px] font-bold {s.off ? 'text-subtle line-through' : ''}">
             {s.section.title}
           </h3>
           {#if s.total > 0}
-            <span class="shrink-0 text-[11px] text-subtle tabular-nums">
+            <span class="shrink-0 text-[12px] text-subtle tabular-nums">
               {s.onCount} of {s.total} on page
             </span>
           {/if}
@@ -648,11 +648,11 @@
 
         <div class="card divide-y divide-line-soft overflow-hidden {s.off ? 'opacity-60' : ''}">
           {#if s.section.kind === "skills" && s.entries.length === 0}
-            <p class="px-3 pt-2.5 pb-1 text-[11.5px] text-subtle">
+            <p class="px-4 pt-3 pb-1 text-[12.5px] text-subtle">
               Built from the skills on your profile. Untick any you don't want on this version.
             </p>
             {#each generatedSkills as line (line.label)}
-              <div class="px-3 py-2">
+              <div class="px-4 py-2.5">
                 <p class="mb-1 text-[12px] font-semibold">{line.label}</p>
                 {@render chips(line.items, s.off, `${line.label} skills`)}
               </div>
@@ -663,7 +663,7 @@
             {@const open = narrowing || expanded.has(e.entry.id)}
             {@const sub = entrySub(e.entry)}
             <div data-sort-item class="bg-surface data-[sorting]:shadow-lg">
-              <div class="flex items-center gap-2.5 py-2 pr-3 pl-1.5">
+              <div class="flex items-center gap-2.5 py-2.5 pr-3.5 pl-2">
                 {#if !narrowing && s.entries.length > 1}
                   <button
                     use:sortHandle={{ onMove: (from, to) => moveEntry(s, from, to) }}
@@ -695,20 +695,20 @@
                 >
                   <span class="min-w-0 flex-1">
                     <span
-                      class="block truncate text-[13px] font-semibold {e.off
+                      class="block truncate text-[14px] font-semibold {e.off
                         ? 'text-subtle line-through decoration-1'
                         : ''}"
                     >
                       {entryLabel(e.entry)}
                     </span>
                     {#if sub}
-                      <span class="block truncate text-[11.5px] text-subtle">{sub}</span>
+                      <span class="block truncate text-[12px] text-subtle">{sub}</span>
                     {/if}
                   </span>
                   {#if e.rows.length === 0 && e.items.length > 0}
                     {@const onItems = e.items.filter((i) => i.on).length}
                     <span
-                      class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums {onItems === 0
+                      class="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums {onItems === 0
                         ? 'text-subtle'
                         : 'bg-hover text-muted'}"
                       title="{onItems} of {e.items.length} on the page"
@@ -724,7 +724,7 @@
                   {/if}
                   {#if e.rows.length > 0}
                     <span
-                      class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums {e.onCount ===
+                      class="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums {e.onCount ===
                       0
                         ? 'text-subtle'
                         : 'bg-hover text-muted'}"
@@ -743,7 +743,7 @@
               </div>
 
               {#if open && !narrowing && e.items.length > 0}
-                <div class="pr-3 pb-2 pl-[3.625rem] {e.off ? 'opacity-50' : ''}">
+                <div class="pr-3.5 pb-2.5 pl-[3.875rem] {e.off ? 'opacity-50' : ''}">
                   <p class="mb-1 text-[11px] text-subtle">
                     {s.section.kind === "skills"
                       ? "Skills on this line"
@@ -761,7 +761,7 @@
                     {@const id = row.bullet.id}
                     {@const reworded =
                       variant.text[id] !== undefined && variant.text[id].trim() !== row.bullet.text.trim()}
-                    <li class="group flex items-start gap-2.5 py-1.5 pr-2 pl-[3.625rem] hover:bg-hover/60">
+                    <li class="group flex items-start gap-2.5 py-2 pr-2.5 pl-[3.875rem] hover:bg-hover/60">
                       {#if editing === id}
                         <div class="min-w-0 flex-1">
                           <textarea
@@ -776,7 +776,7 @@
                                 finishEdit(id, row.bullet.text);
                               }
                             }}
-                            class="control control-focus block w-full resize-y text-[13px] leading-snug"
+                            class="control control-focus block w-full resize-y rounded-xl text-[13.5px] leading-snug"
                           ></textarea>
                           <div class="mt-1.5 flex items-center gap-1.5">
                             <button onclick={() => finishEdit(id, row.bullet.text)} class="btn-primary h-7 px-2.5 text-[12px]">
@@ -815,12 +815,12 @@
                             : frozen
                               ? "Put this bullet on the page"
                               : "Keep this bullet — it will not be cut to fit"}
-                          class="group/box mt-[3px] shrink-0 disabled:opacity-40"
+                          class="group/box mt-px shrink-0 disabled:opacity-40"
                         >
                           {@render box(row.shown)}
                         </button>
                         <div class="min-w-0 flex-1">
-                          <p class="text-[13px] leading-snug {row.shown ? 'text-foreground' : 'text-subtle'}">
+                          <p class="text-[13.5px] leading-snug {row.shown ? 'text-foreground' : 'text-subtle'}">
                             {variant.text[id] ?? row.bullet.text}
                           </p>
                           {#if (!frozen && row.state !== "auto") || reworded || row.why.length > 0 || row.echo.length > 0 || droppedIds.has(id)}

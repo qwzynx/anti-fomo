@@ -50,14 +50,14 @@
 </script>
 
 <div class="space-y-4">
-  <div class="rounded-2xl border border-line-soft bg-line-soft/40 p-4">
+  <div class="rounded-[20px] bg-hero p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        <p class="flex items-center gap-1.5 text-sm font-semibold">
+        <p class="flex items-center gap-1.5 text-[15px] font-semibold">
           <Sparkles size={14} class="text-brand" />
           Don't have a resume.json?
         </p>
-        <p class="mt-1 text-xs text-muted">
+        <p class="mt-1 text-[13px] text-muted">
           Copy this prompt into a chat with Claude, attach the CVs, notes and write-ups you
           already have, and paste back the JSON it returns. It asks for more bullets than fit
           on a page, each showing a different side of the role, because that surplus is what
@@ -67,14 +67,14 @@
       <div class="flex shrink-0 gap-2">
         <button
           onclick={copyPrompt}
-          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+          class="btn-primary"
         >
           {#if copied}<Check size={14} />Copied{:else}<Copy size={14} />Copy prompt{/if}
         </button>
         <button
           onclick={() => (showPrompt = !showPrompt)}
           aria-expanded={showPrompt}
-          class="rounded-2xl border border-line px-3 py-2 text-sm font-semibold hover:border-brand"
+          class="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[13px] font-semibold shadow-card transition-colors hover:bg-hover"
         >
           {showPrompt ? "Hide" : "View"}
         </button>
@@ -111,7 +111,7 @@
     <button
       onclick={onImport}
       disabled={busy || !text.trim()}
-      class="mt-3 inline-flex items-center gap-1.5 rounded-2xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg disabled:opacity-50"
+      class="btn-primary mt-3 disabled:opacity-50"
     >
       <Upload size={14} />
       Import

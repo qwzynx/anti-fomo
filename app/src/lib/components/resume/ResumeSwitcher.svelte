@@ -72,7 +72,7 @@
         onkeydown={(e) => e.key === "Escape" && (renaming = false)}
         aria-label="Résumé name"
         maxlength="80"
-        class="control control-focus h-9 w-56 text-sm font-semibold"
+        class="control control-focus h-9 w-56 rounded-full px-3.5 text-sm font-semibold"
       />
     </form>
   {:else}
@@ -80,12 +80,12 @@
       onclick={() => (open = !open)}
       aria-haspopup="true"
       aria-expanded={open}
-      class="inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-2xl border border-line px-3 text-sm font-semibold transition-colors hover:border-subtle"
+      class="inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13.5px] font-semibold transition-colors hover:border-subtle"
     >
       <FileText size={14} class="shrink-0 text-subtle" />
       <span class="truncate">{resume.name}</span>
       {#if current?.is_default}
-        <span class="shrink-0 rounded-md bg-brand-soft px-1.5 text-[10px] font-bold text-brand-soft-fg uppercase">
+        <span class="shrink-0 rounded-full bg-brand-soft px-2 text-[10px] font-bold text-brand-soft-fg uppercase">
           Default
         </span>
       {/if}
@@ -97,14 +97,14 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="fixed inset-0 z-40" onclick={close}></div>
     <div
-      class="animate-fade-up card absolute left-0 z-50 mt-2 w-80 overflow-hidden bg-elevated p-1.5 shadow-2xl"
+      class="animate-fade-up absolute left-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-line-soft bg-elevated p-1.5 shadow-pop"
     >
-      <p class="px-2.5 pt-1.5 pb-1 text-[11px] font-bold tracking-wider text-subtle uppercase">
+      <p class="eyebrow px-2.5 pt-1.5 pb-1">
         Your résumés
       </p>
       {#each resume.list as r (r.id)}
         {@const active = r.id === resume.id}
-        <div class="group flex items-center rounded-2xl {active ? 'bg-brand-soft' : 'hover:bg-line-soft'}">
+        <div class="group flex items-center rounded-xl {active ? 'bg-brand-soft' : 'hover:bg-hover'}">
           <button
             onclick={() => {
               close();
@@ -140,7 +140,7 @@
             close();
             startRename();
           }}
-          class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
+          class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-hover"
         >
           <Pencil size={14} class="text-subtle" />
           Rename “{resume.name}”
@@ -154,7 +154,7 @@
                 toast.success(`“${current.name}” is now the default`);
               });
             }}
-            class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
+            class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-hover"
           >
             <Check size={14} class="text-subtle" />
             Make this the default
@@ -165,7 +165,7 @@
             close();
             void run("start a new résumé", () => resume.create("New résumé"));
           }}
-          class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft"
+          class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft"
         >
           <Plus size={14} strokeWidth={2.5} />
           New résumé

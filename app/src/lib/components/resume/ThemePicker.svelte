@@ -105,15 +105,15 @@
 
 <div class="space-y-5">
   <div>
-    <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Version</p>
+    <p class="mb-2 text-[13px] font-semibold text-muted">Version</p>
     <div class="grid grid-cols-2 gap-2">
       {#each options as option (option.id)}
         {@const active = theme.id === option.id}
         <button
           onclick={() => pickVersion(option)}
           aria-pressed={active}
-          class="rounded-2xl border p-3 text-left transition-colors {active
-            ? 'border-brand bg-brand-soft'
+          class="rounded-2xl border p-3.5 text-left transition-colors {active
+            ? 'border-brand bg-brand-soft ring-1 ring-brand'
             : 'border-line hover:border-brand'}"
         >
           <span class="flex items-center gap-1.5 text-sm font-bold">
@@ -157,7 +157,7 @@
   </div>
 
   <div>
-    <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Colour</p>
+    <p class="mb-2 text-[13px] font-semibold text-muted">Colour</p>
     {#if usesAccent(theme)}
       <div class="flex flex-wrap items-center gap-2">
         {#each SWATCHES as { name, rgb: swatch } (name)}
@@ -184,7 +184,7 @@
               const parsed = parseColor(e.currentTarget.value);
               if (parsed) onChange({ ...theme, accent: parsed });
             }}
-            class="h-8 w-10 cursor-pointer rounded-[10px] border border-line bg-surface p-0.5"
+            class="h-8 w-10 cursor-pointer rounded-full border border-line bg-surface p-0.5"
           />
           Custom
         </label>
@@ -198,7 +198,7 @@
 
   <div class="grid grid-cols-2 gap-4">
     <div>
-      <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Text size</p>
+      <p class="mb-2 text-[13px] font-semibold text-muted">Text size</p>
       <div class="flex items-center gap-2">
         <button
           onclick={() => step("base_size", -0.5)}
@@ -220,7 +220,7 @@
       </div>
     </div>
     <div>
-      <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Margins</p>
+      <p class="mb-2 text-[13px] font-semibold text-muted">Margins</p>
       <div class="flex items-center gap-2">
         <button
           onclick={() => step("margin", -6)}
@@ -243,15 +243,13 @@
 
   <div class="grid grid-cols-2 gap-4">
     <div>
-      <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Paper</p>
+      <p class="mb-2 text-[13px] font-semibold text-muted">Paper</p>
       <div class="flex gap-2">
         {#each [{ id: "letter", label: "Letter" }, { id: "a4", label: "A4" }] as const as size (size.id)}
           <button
             onclick={() => onChange({ ...theme, page: size.id })}
             aria-pressed={theme.page === size.id}
-            class="chip px-3 py-1.5 text-xs {theme.page === size.id
-              ? 'bg-brand text-brand-fg'
-              : 'border border-line text-muted hover:border-brand'}"
+            class="pill {theme.page === size.id ? 'pill-on' : ''}"
           >
             {size.label}
           </button>
@@ -259,15 +257,13 @@
       </div>
     </div>
     <div>
-      <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">Page limit</p>
+      <p class="mb-2 text-[13px] font-semibold text-muted">Page limit</p>
       <div class="flex gap-2">
         {#each [1, 2] as limit (limit)}
           <button
             onclick={() => onChange({ ...theme, max_pages: limit })}
             aria-pressed={theme.max_pages === limit}
-            class="chip px-3 py-1.5 text-xs {theme.max_pages === limit
-              ? 'bg-brand text-brand-fg'
-              : 'border border-line text-muted hover:border-brand'}"
+            class="pill {theme.max_pages === limit ? 'pill-on' : ''}"
           >
             {limit} page{limit > 1 ? "s" : ""}
           </button>

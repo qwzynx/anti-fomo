@@ -4,7 +4,7 @@
   import type { PastedPosting, ScrapedItem } from "$lib/api";
   import { confirm } from "$lib/confirm.svelte";
   import { feed } from "$lib/feed.svelte";
-  import { Bookmark, ClipboardPaste, FileText, ListChecks, Loader, Search, Trash2 } from "$lib/icons";
+  import { Bookmark, ClipboardPaste, FileText, ListChecks, Loader, Search, Trash2, type IconComponent } from "$lib/icons";
   import { parseQuery, search } from "$lib/query";
   import { resume } from "$lib/resume.svelte";
   import { describeError, toast } from "$lib/toast.svelte";
@@ -119,40 +119,58 @@
 {#snippet row(url: string, heading: string, sub: string, icon: "saved" | "pasted" | "role" | "hand")}
   <button
     onclick={() => open(url)}
-    class="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-hover"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-hover"
   >
-    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-line-soft text-subtle">
-      {#if icon === "hand"}<ListChecks size={13} />{:else if icon === "saved"}<Bookmark size={13} />{:else if icon === "pasted"}<ClipboardPaste
-          size={13}
-        />{:else}<FileText size={13} />{/if}
+    <span
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {icon === 'saved'
+        ? 'bg-brand-soft text-brand-soft-fg'
+        : 'bg-hover text-subtle'}"
+    >
+      {#if icon === "hand"}<ListChecks size={15} />{:else if icon === "saved"}<Bookmark size={15} />{:else if icon === "pasted"}<ClipboardPaste
+          size={15}
+        />{:else}<FileText size={15} />{/if}
     </span>
     <span class="min-w-0 flex-1">
-      <span class="block truncate text-[13px] font-medium">{heading}</span>
-      {#if sub}<span class="block truncate text-[11.5px] text-subtle">{sub}</span>{/if}
+      <span class="block truncate text-[14px] font-semibold">{heading}</span>
+      {#if sub}<span class="block truncate text-[12.5px] text-subtle">{sub}</span>{/if}
     </span>
   </button>
 {/snippet}
 
+{#snippet badge(Icon: IconComponent)}
+  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-fg">
+    <Icon size={18} />
+  </span>
+{/snippet}
+
 <div class="pane flex-1">
-  <div class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-2">
+  <div class="mx-auto grid w-full max-w-[1200px] gap-5 px-4 py-5 sm:px-6 md:py-8 lg:grid-cols-2">
+    <div class="hidden md:block lg:col-span-2">
+      <h1 class="text-[28px] leading-tight font-bold">Tailor your résumé</h1>
+      <p class="mt-1 text-[14.5px] text-muted">
+        Pick a job you saved, paste one from anywhere, or make a version by hand. Your résumé itself is
+        never changed.
+      </p>
+    </div>
+
     {#if !resume.loading && !resume.exists}
-      <p class="rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12.5px] text-muted lg:col-span-2">
+      <p class="rounded-2xl bg-star-soft px-4 py-3 text-[13.5px] text-muted lg:col-span-2">
         You have no résumé yet, so there is nothing to tailor.
         <a href="/resume" class="font-semibold text-brand hover:underline">Build one first</a>.
       </p>
     {/if}
 
     <!-- No job -->
-    <section class="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center lg:col-span-2">
-      <div class="min-w-0 flex-1">
-        <h2 class="flex items-center gap-2 text-[14px] font-semibold">
-          <ListChecks size={15} class="text-brand" />
-          No job in mind?
-        </h2>
-        <p class="mt-1 text-[12.5px] text-muted">
-          Make a version by hand — a general one-pager, or one for a kind of role. Pick the
-          sections, entries and bullets yourself; your résumé itself is not changed.
-        </p>
+    <section class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:px-6 lg:col-span-2">
+      <div class="flex min-w-0 flex-1 items-start gap-3.5">
+        {@render badge(ListChecks)}
+        <div class="min-w-0">
+          <h2 class="text-[17px] font-bold">No job in mind?</h2>
+          <p class="mt-0.5 text-[13.5px] text-muted">
+            Make a version by hand — a general one-pager, or one for a kind of role. Pick the sections,
+            entries and bullets yourself.
+          </p>
+        </div>
       </div>
       <div class="flex shrink-0 gap-2">
         <input
@@ -163,41 +181,53 @@
           onkeydown={(e) => {
             if (e.key === "Enter") void startByHand();
           }}
-          class="control control-focus w-full text-[13px] sm:w-56"
+          class="control control-focus h-10 w-full rounded-full px-4 sm:w-56"
         />
         <button
           onclick={startByHand}
           disabled={creating || !resume.exists}
-          class="btn-primary h-[34px] shrink-0 disabled:opacity-50"
+          class="btn-primary h-10 shrink-0 px-5 disabled:opacity-50"
         >
-          {#if creating}<Loader size={14} class="animate-spin" />{/if}
+          {#if creating}<Loader size={15} class="animate-spin" />{/if}
           Choose by hand
         </button>
       </div>
     </section>
 
     <!-- Paste -->
-    <section class="card flex flex-col p-4">
-      <h2 class="flex items-center gap-2 text-[14px] font-semibold">
-        <ClipboardPaste size={15} class="text-brand" />
-        Paste a job description
-      </h2>
-      <p class="mt-1 text-[12.5px] text-muted">
-        For a job you found anywhere. Paste the whole posting — its requirements and
-        responsibilities are weighed like any listing's. It stays on this device.
-      </p>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <section class="card flex flex-col p-5 sm:px-6">
+      <div class="flex items-start gap-3.5">
+        {@render badge(ClipboardPaste)}
+        <div class="min-w-0">
+          <h2 class="text-[17px] font-bold">Paste a job description</h2>
+          <p class="mt-0.5 text-[13.5px] text-muted">
+            For a job you found anywhere. Paste the whole posting — its requirements and
+            responsibilities are weighed like any listing's. It stays on this device.
+          </p>
+        </div>
+      </div>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
         <label class="block">
-          <span class="eyebrow mb-1 block">Job title</span>
-          <input bind:value={title} placeholder="Backend Engineer Intern" maxlength="160" class="control control-focus w-full text-[13px]" />
+          <span class="mb-1.5 block text-[13px] font-semibold text-muted">Job title</span>
+          <input
+            bind:value={title}
+            placeholder="Backend Engineer Intern"
+            maxlength="160"
+            class="control control-focus h-10 w-full rounded-xl"
+          />
         </label>
         <label class="block">
-          <span class="eyebrow mb-1 block">Company</span>
-          <input bind:value={company} placeholder="Optional" maxlength="120" class="control control-focus w-full text-[13px]" />
+          <span class="mb-1.5 block text-[13px] font-semibold text-muted">Company</span>
+          <input
+            bind:value={company}
+            placeholder="Optional"
+            maxlength="120"
+            class="control control-focus h-10 w-full rounded-xl"
+          />
         </label>
       </div>
       <label class="mt-3 flex min-h-0 flex-1 flex-col">
-        <span class="eyebrow mb-1 block">Description</span>
+        <span class="mb-1.5 block text-[13px] font-semibold text-muted">Description</span>
         <textarea
           bind:value={text}
           rows="14"
@@ -205,68 +235,74 @@
           onkeydown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void tailorPasted();
           }}
-          class="control control-focus block min-h-48 w-full flex-1 resize-y text-[13px] leading-relaxed"
+          class="control control-focus block min-h-48 w-full flex-1 resize-y rounded-xl leading-relaxed"
         ></textarea>
       </label>
-      <div class="mt-3 flex items-center gap-3">
+      <div class="mt-4 flex items-center gap-3">
         <button
           onclick={tailorPasted}
           disabled={!text.trim() || saving || !resume.exists}
-          class="btn-primary disabled:opacity-50"
+          class="btn-primary h-10 px-5 disabled:opacity-50"
         >
-          {#if saving}<Loader size={14} class="animate-spin" />{/if}
+          {#if saving}<Loader size={15} class="animate-spin" />{/if}
           Tailor my résumé
         </button>
-        <span class="text-[11.5px] text-subtle">
+        <span class="text-[12px] text-subtle">
           <span class="kbd">Ctrl</span> <span class="kbd">Enter</span>
         </span>
       </div>
     </section>
 
     <!-- Pick -->
-    <section class="card flex min-h-[24rem] flex-col overflow-hidden">
-      <div class="border-b border-line p-4 pb-3">
-        <h2 class="flex items-center gap-2 text-[14px] font-semibold">
-          <Search size={15} class="text-brand" />
-          Or open a job or a version
-        </h2>
-        <div class="relative mt-3">
-          <Search size={14} class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-subtle" />
+    <section class="card flex min-h-[26rem] flex-col overflow-hidden">
+      <div class="p-5 pb-3 sm:px-6">
+        <div class="flex items-start gap-3.5">
+          {@render badge(Search)}
+          <div class="min-w-0">
+            <h2 class="text-[17px] font-bold">Or open a job or a version</h2>
+            <p class="mt-0.5 text-[13.5px] text-muted">Saved roles first, then every role the app has found.</p>
+          </div>
+        </div>
+        <label
+          class="mt-4 flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3.5 focus-within:ring-2 focus-within:ring-brand"
+        >
+          <Search size={15} class="shrink-0 text-subtle" />
           <input
             bind:value={query}
             type="search"
-            placeholder="Search saved and all roles — title, company:stripe"
-            class="control control-focus w-full pl-8 text-[13px]"
+            placeholder="Search — title, company:stripe"
+            aria-label="Search saved and all roles"
+            class="min-w-0 flex-1 bg-transparent text-[14px] outline-none focus-visible:outline-none"
           />
-        </div>
+        </label>
       </div>
 
-      <div class="pane flex-1 py-1">
+      <div class="pane flex-1 px-2 pb-3 sm:px-3">
         {#each [{ label: "Your versions", list: versions }, { label: "Pasted before", list: pastedShown }] as group (group.label)}
           {#if group.list.length > 0}
-          <p class="eyebrow px-3 pt-2 pb-1">{group.label}</p>
-          {#each group.list as p (p.url)}
-            <div class="group flex items-center">
-              <div class="min-w-0 flex-1">
-                {@render row(
-                  p.url,
-                  p.title,
-                  [p.company, `${p.by_hand ? "made" : "pasted"} ${when.format(new Date(p.created_at))}`]
-                    .filter(Boolean)
-                    .join(" · "),
-                  p.by_hand ? "hand" : "pasted",
-                )}
+            <p class="eyebrow px-3 pt-3 pb-1">{group.label}</p>
+            {#each group.list as p (p.url)}
+              <div class="group flex items-center">
+                <div class="min-w-0 flex-1">
+                  {@render row(
+                    p.url,
+                    p.title,
+                    [p.company, `${p.by_hand ? "made" : "pasted"} ${when.format(new Date(p.created_at))}`]
+                      .filter(Boolean)
+                      .join(" · "),
+                    p.by_hand ? "hand" : "pasted",
+                  )}
+                </div>
+                <button
+                  onclick={() => removePasted(p)}
+                  aria-label="Delete {p.title}"
+                  title={p.by_hand ? "Delete this version" : "Delete this pasted job"}
+                  class="tap reveal-on-hover ml-1 h-9 w-9 shrink-0 hover:text-danger"
+                >
+                  <Trash2 size={15} />
+                </button>
               </div>
-              <button
-                onclick={() => removePasted(p)}
-                aria-label="Delete {p.title}"
-                title={p.by_hand ? "Delete this version" : "Delete this pasted job"}
-                class="tool reveal-on-hover mr-2 h-7 min-w-7 px-0 hover:text-danger"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          {/each}
+            {/each}
           {/if}
         {/each}
 
@@ -283,14 +319,14 @@
             {@render row(i.url, i.title, [i.company, i.location].filter(Boolean).join(" · "), "role")}
           {/each}
           {#if matches.more > 0}
-            <p class="px-3 py-2 text-[11.5px] text-subtle">
+            <p class="px-3 py-2 text-[12px] text-subtle">
               {matches.more.toLocaleString()} more — narrow the search to see them.
             </p>
           {/if}
         {/if}
 
         {#if pastedAll.length === 0 && matches.saved.length === 0 && matches.roles.length === 0}
-          <p class="px-4 py-10 text-center text-[12.5px] text-subtle">
+          <p class="px-4 py-12 text-center text-[13.5px] text-subtle">
             {#if parsed.empty}
               Save a role, or search every role the app has found.
             {:else}

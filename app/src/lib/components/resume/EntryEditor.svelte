@@ -102,25 +102,25 @@
   }
 </script>
 
-<div class="rounded-2xl border border-line-soft bg-line-soft/40 {open ? 'p-4' : 'px-2 py-1.5'}">
+<div class="rounded-2xl bg-sidebar transition-colors {open ? 'p-4 sm:p-5' : 'px-2 py-1.5 hover:bg-hover'}">
   <div class="flex items-center justify-between gap-2 {open ? 'mb-3' : ''}">
     <button
       onclick={() => (open = !open)}
       aria-expanded={open}
-      class="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] py-1 text-left {open ? '' : 'pl-1'}"
+      class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1.5 text-left {open ? '' : 'pl-1.5'}"
     >
       <ChevronRight
         size={15}
         class="shrink-0 text-subtle transition-transform {open ? 'rotate-90' : ''}"
       />
       <span class="min-w-0 flex-1">
-        <span class="block truncate text-sm font-bold">{heading}</span>
+        <span class="block truncate text-[14.5px] font-semibold">{heading}</span>
         {#if !open && summary}
-          <span class="block truncate text-[11.5px] text-subtle">{summary}</span>
+          <span class="block truncate text-[12.5px] text-subtle">{summary}</span>
         {/if}
       </span>
       {#if !open && entry.bullets.length > 0}
-        <span class="shrink-0 rounded-md bg-hover px-1.5 py-0.5 text-[11px] font-medium text-muted tabular-nums">
+        <span class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[11.5px] font-medium text-muted tabular-nums">
           {entry.bullets.length} {entry.bullets.length === 1 ? "bullet" : "bullets"}
         </span>
       {/if}
@@ -204,15 +204,15 @@
   </div>
 
   <div class="mt-4">
-    <p class="mb-2 text-xs font-semibold tracking-wide text-subtle uppercase">
+    <p class="mb-2 text-[13px] font-semibold text-muted">
       Bullets
       {#if entry.bullets.length > 0}
-        <span class="ml-1 font-medium normal-case">({entry.bullets.length})</span>
+        <span class="ml-0.5 font-medium text-subtle tabular-nums">{entry.bullets.length}</span>
       {/if}
     </p>
 
     {#each entry.bullets as bullet, i (i)}
-      <div class="mb-2 rounded-xl bg-surface p-2.5">
+      <div class="mb-2 rounded-2xl bg-surface p-2.5 shadow-card">
         <div class="flex items-start gap-2">
           <textarea
             bind:value={bullet.text}
@@ -220,7 +220,7 @@
             rows="2"
             placeholder="Start with a verb — “Cut p95 latency 40% by…”"
             aria-label="Bullet {i + 1}"
-            class="control control-focus min-w-0 flex-1 resize-y text-[13px] leading-relaxed"
+            class="min-w-0 flex-1 resize-y rounded-xl border-0 bg-transparent px-2 py-1.5 text-[14px] leading-relaxed outline-none focus-visible:bg-hover focus-visible:outline-none"
           ></textarea>
           <div class="flex shrink-0 flex-col gap-0.5">
             <button
@@ -255,10 +255,10 @@
              gets picked for a job and another does not. They arrive on save,
              so a freshly typed bullet shows none until the write lands. -->
         {#if bullet.skills.length > 0}
-          <div class="mt-1.5 flex flex-wrap gap-1">
+          <div class="mt-1.5 flex flex-wrap gap-1 px-2 pb-0.5">
             {#each bullet.skills as skill (skill)}
               <span
-                class="rounded-[10px] bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-soft-fg"
+                class="rounded-full bg-brand-soft px-2 py-0.5 text-[10.5px] font-semibold text-brand-soft-fg"
               >
                 {skill}
               </span>
@@ -270,9 +270,9 @@
 
     <button
       onclick={addBullet}
-      class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+      class="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-brand transition-colors hover:bg-brand-soft"
     >
-      <Plus size={13} strokeWidth={2.5} />
+      <Plus size={14} strokeWidth={2.5} />
       Add a bullet
     </button>
   </div>

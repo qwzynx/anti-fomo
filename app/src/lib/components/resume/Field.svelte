@@ -51,7 +51,7 @@
     for={id}
     class={hideLabel
       ? "sr-only"
-      : "mb-1 block text-xs font-semibold tracking-wide text-subtle uppercase"}
+      : "mb-1.5 block text-[13px] font-semibold text-muted"}
   >
     {label}
   </label>
@@ -62,7 +62,7 @@
       {rows}
       {placeholder}
       {oninput}
-      class="control control-focus w-full resize-y leading-relaxed"
+      class="control control-focus w-full resize-y rounded-xl leading-relaxed"
     ></textarea>
   {:else}
     <input
@@ -73,11 +73,11 @@
       aria-describedby={hint ? `${id}-hint` : undefined}
       {placeholder}
       {oninput}
-      class="control control-focus w-full"
+      class="control control-focus h-10 w-full rounded-xl"
     />
   {/if}
   {#if hint}
-    <p id="{id}-hint" class="mt-1 text-xs text-subtle">{hint}</p>
+    <p id="{id}-hint" class="mt-1.5 text-[12.5px] text-subtle">{hint}</p>
   {/if}
 </div>
 
