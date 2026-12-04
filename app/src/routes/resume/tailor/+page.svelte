@@ -407,7 +407,7 @@
       onAction={() => goto("/resume")}
     />
   {:else if view && variant && resume.doc}
-    <div class="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 py-3 sm:px-6 md:py-6">
+    <div class="frame mx-auto flex min-h-0 w-full flex-1 flex-col gap-4 px-3 py-3 sm:px-6 md:py-6">
       <!-- What this version is for, and what to do with it. -->
       <section class="card flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-5 md:py-4" aria-label="This version">
         {#if logo && !logoFailed}
@@ -512,3 +512,13 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* Wide enough for the outline and a page that fills the preview card from
+     top to bottom: the job card sits above it here, so there is more chrome
+     over the page than in the builder (306px). Never narrower than it was. */
+  .frame {
+    --sheet: calc((100dvh - 306px) * 0.773 + 156px);
+    max-width: max(1400px, calc(500px + 1.25rem + var(--sheet) + 3rem));
+  }
+</style>

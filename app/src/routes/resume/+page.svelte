@@ -332,7 +332,7 @@
       </div>
     {:else if doc}
       <div
-        class="mx-auto grid w-full max-w-[1400px] items-start gap-6 px-4 py-5 sm:px-6 md:py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] xl:grid-cols-[210px_minmax(0,1fr)_minmax(0,27rem)]"
+        class="builder mx-auto grid w-full items-start gap-6 px-4 py-5 sm:px-6 md:py-7 lg:grid-cols-[minmax(26rem,1fr)_minmax(0,var(--sheet))] xl:grid-cols-[210px_minmax(30rem,1fr)_minmax(0,var(--sheet))]"
       >
         <!-- Left: where you are in it, and the one copy that leaves the device. -->
         <aside class="sticky top-6 hidden flex-col gap-4 xl:flex" aria-label="Outline and backup">
@@ -661,3 +661,18 @@
     {/if}
   </div>
 </div>
+
+<style>
+  /* The page column is as wide as the page needs to fill the preview card
+     from top to bottom, so a taller window draws a larger page rather than
+     a fixed strip with paper floating in it. A letter page is 0.773 as wide
+     as it is tall; 216px is the chrome above and below the page (the top
+     bar, the gaps, the preview's toolbar and padding) and 156px the chrome
+     beside it (the thumbnail strip, the padding, the scrollbar). The editor
+     takes what is left, up to 52rem — a form wider than that is harder to
+     read, not easier — and the whole grid is centred. */
+  .builder {
+    --sheet: calc((100dvh - 216px) * 0.773 + 156px);
+    max-width: max(1400px, calc(210px + 52rem + var(--sheet) + 6rem));
+  }
+</style>
