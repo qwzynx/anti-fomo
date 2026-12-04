@@ -1,6 +1,6 @@
 <script lang="ts">
   import "../app.css";
-  import { afterNavigate } from "$app/navigation";
+  import { afterNavigate, preloadCode } from "$app/navigation";
   import type { ScrapedItem } from "$lib/api";
   import BottomNav from "$lib/components/BottomNav.svelte";
   import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
@@ -15,6 +15,7 @@
   import { feed } from "$lib/feed.svelte";
   import { roles } from "$lib/roles.svelte";
   import { CircleAlert, X } from "$lib/icons";
+  import { NAV, SETTINGS } from "$lib/nav";
   import { search } from "$lib/search.svelte";
   import { theme } from "$lib/theme.svelte";
 
@@ -42,7 +43,19 @@
     // stored chips must land first, or they would land on top of it.
     void roles.init();
     const unwatch = theme.watchSystem();
+    // Every view's code, and the résumé faces, fetched and parsed once the
+    // first view is up, so the first visit to a view costs what a second one
+    // does. The faces were most of Résumé's first open: eight files the sheet
+    // cannot be drawn without. Hovering a link already preloads that link's
+    // code; the keyboard and the palette never hover.
+    const warm = setTimeout(() => {
+      for (const href of [...NAV.map((l) => l.href), SETTINGS.href, "/resume/tailor"]) void preloadCode(href);
+      for (const family of ["Resume Serif", "Resume Sans"])
+        for (const style of ["", "italic "])
+          for (const weight of [400, 700]) void document.fonts.load(`${style}${weight} 12px "${family}"`).catch(() => {});
+    }, 1500);
     return () => {
+      clearTimeout(warm);
       uninstall();
       unwatch?.();
     };

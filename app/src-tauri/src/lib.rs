@@ -37,16 +37,33 @@ pub struct AppState {
     pub(crate) scan: commands::ScanControl,
 }
 
-/// WebKitGTK's DMABUF renderer crashes the webview on several Wayland driver
-/// combinations with "Error 71 (Protocol error) dispatching to Wayland display",
-/// taking the window down before it paints. Disabling it costs some GPU
-/// compositing but makes the app start reliably. Must run before GTK
-/// initialises, and an explicit user setting still wins.
+/// WebKitGTK's DMABUF renderer crashes the webview under NVIDIA's proprietary
+/// driver with "Error 71 (Protocol error) dispatching to Wayland display",
+/// taking the window down before it paints, so there it is turned off.
+///
+/// Only there. Off, WebKit draws every frame into shared memory and the UI
+/// process copies it to the screen, which at a 4K window is the difference
+/// between a feed that scrolls at 5 fps and one that scrolls at 45 (measured on
+/// an Intel HD 530, 4096×2422 device pixels, against the real cache). Mesa's
+/// drivers (Intel, AMD) handle DMABUF fine, and every one of them was paying
+/// for a crash that only NVIDIA has.
+///
+/// Must run before GTK initialises. An explicit setting either way still wins:
+/// `WEBKIT_DISABLE_DMABUF_RENDERER=1` for a machine this check misses, `=0` to
+/// try the fast path on NVIDIA.
 #[cfg(target_os = "linux")]
 fn apply_linux_webview_workarounds() {
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() && nvidia_driver_loaded() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
+}
+
+/// Whether NVIDIA's proprietary kernel driver is loaded. Nouveau (the open
+/// driver) is Mesa and does not need the workaround.
+#[cfg(target_os = "linux")]
+fn nvidia_driver_loaded() -> bool {
+    std::path::Path::new("/proc/driver/nvidia/version").exists()
+        || std::path::Path::new("/sys/module/nvidia").exists()
 }
 
 /// The database could not be opened: hides the window that has nothing to

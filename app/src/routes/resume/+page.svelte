@@ -478,7 +478,7 @@
             <!-- Below xl the outline rail is gone, so the jump bar sticks to the
                  top of the pane instead: where you are, and a way to the rest. -->
             <nav
-              class="sticky top-0 z-10 -mx-1 flex items-center gap-1 bg-background/90 px-1 py-2 backdrop-blur xl:hidden"
+              class="sticky top-0 z-10 -mx-1 flex items-center gap-1 bg-background px-1 py-2 xl:hidden"
               aria-label="Résumé sections"
             >
               <div class="scrollbar-hide flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">

@@ -228,8 +228,9 @@ fn main() -> anyhow::Result<()> {
     };
 
     // --- ranking, cold and warm ---
-    // Cold is the first read after a scrape, when the skill memo is empty;
-    // warm is every read after that.
+    // Cold is the first read after launch, when the skill memo is empty;
+    // warm is every read after that — including the one after a scrape, which
+    // re-reads only the postings whose text changed.
     let ranked = time!(
         "personalize (cold memo)",
         personalize(items.clone(), &profile)

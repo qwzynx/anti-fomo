@@ -208,7 +208,7 @@
 {#if search.open}
   <div class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
     <button
-      class="animate-fade-in absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px]"
+      class="animate-fade-in absolute inset-0 cursor-default bg-black/40"
       aria-label="Close search"
       tabindex="-1"
       onclick={() => search.hide()}
@@ -220,7 +220,7 @@
       aria-label="Search"
       tabindex="-1"
       onkeydown={onKeydown}
-      class="animate-fade-up relative w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-elevated shadow-2xl shadow-black/25"
+      class="animate-fade-up relative w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-elevated shadow-pop"
     >
       <div class="flex items-center gap-3 border-b border-line-soft px-4">
         <Search size={17} class="shrink-0 text-subtle" />

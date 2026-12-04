@@ -97,7 +97,7 @@
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
-    class="animate-fade-in fixed inset-0 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+    class="animate-fade-in fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6"
     style:z-index={z}
     onclick={onClose}
   >

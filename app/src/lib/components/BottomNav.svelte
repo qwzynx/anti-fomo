@@ -11,7 +11,7 @@
 </script>
 
 <nav
-  class="glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line md:hidden"
+  class="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-background md:hidden"
   aria-label="Main"
 >
   <div class="flex items-stretch justify-around px-1">

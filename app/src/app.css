@@ -134,9 +134,12 @@
   --danger-fg: #ffffff;
   --danger-soft: #fdf1f1;
 
-  /* A card's lift. Two layers: a tight one that draws the edge and a wide,
-     faint one that gives the depth. */
-  --card-shadow: 0 1px 2px rgb(28 25 23 / 0.05), 0 8px 28px rgb(28 25 23 / 0.05);
+  /* A card's lift. Two layers: a tight one that draws the edge and a soft
+     one that gives the depth. Keep the blur small: WebKitGTK paints every
+     shadow on the CPU when it cannot use the GPU, and there a 28px blur on
+     each card of a scrolling list cost two-thirds of the frame rate (7 fps
+     against 23 for the same list unshadowed); even on the GPU it was 15%. */
+  --card-shadow: 0 1px 2px rgb(28 25 23 / 0.06), 0 3px 10px rgb(28 25 23 / 0.05);
   --pop-shadow: 0 2px 6px rgb(28 25 23 / 0.08), 0 16px 48px rgb(28 25 23 / 0.12);
 }
 
@@ -380,12 +383,10 @@ textarea,
   }
 }
 
-/* Glassmorphic surface used by headers and the details modal */
-.glass {
-  background: color-mix(in srgb, var(--background) 75%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
+/* No `backdrop-filter` anywhere. WebKitGTK re-blurs everything behind the
+   element whenever anything near it repaints: behind the ⌘K palette that was
+   every keystroke, and typing there ran at 6 fps against 60 without it. Bars
+   and overlays are solid or plainly dimmed instead. */
 
 /* --- Component primitives --------------------------------------------------
    The shapes every view is built from, defined once so a card looks the same

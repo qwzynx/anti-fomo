@@ -42,7 +42,7 @@
 </script>
 
 <header
-  class="hidden shrink-0 border-b border-line bg-background/90 backdrop-blur-md md:block"
+  class="hidden shrink-0 border-b border-line bg-background md:block"
   aria-label="App"
 >
   <div class="mx-auto flex h-[68px] max-w-[1400px] items-center gap-4 px-5">

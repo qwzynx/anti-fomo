@@ -779,26 +779,155 @@ pub fn demand(item: &Item) -> Vec<Demand> {
     // `loadAll()` in the UI ranks the feed and the hub back to back, and every
     // settings change does it again.
     //
-    // Measured over 1,535 real postings: 17.6ms cold, 0.26ms warm (release);
-    // 316ms cold under `tauri dev`, which is the build you actually feel while
-    // working on this. Not a crisis either way — the memo is here because it
-    // is twenty lines for a 67x cut on a path that runs on every keystroke's
-    // worth of settings churn, and phones are slower than this laptop.
-    let key = &item.url;
-    if let Some(hit) = memo().lock_recover().get(key) {
-        return hit.clone();
+    // Over the real cache (8,621 postings, 28 MB of descriptions) a ranking
+    // pass is 0.12 s warm and 1.7 s cold in a release build — 0.33 s since
+    // `prewarm` spreads the cold reads over four cores — and several times
+    // that under `tauri dev`. The memo is keyed on the URL *and* a fingerprint of
+    // the text read, so it never has to be thrown away: a re-scrape that
+    // changes a posting changes its fingerprint, and only that posting is
+    // read again. It used to be cleared after every refresh, which made the
+    // first read after one pay the whole cold pass.
+    let print = fingerprint(item);
+    if let Some((known, hit)) = memo().lock_recover().get(&item.url) {
+        if *known == print {
+            return hit.clone();
+        }
     }
 
     let found = demand_uncached(item);
-    let mut cache = memo().lock_recover();
-    // The keys are URLs, so this is bounded by the item cache — but a long
-    // session that refreshes for weeks would still creep. Dropping the whole
-    // map is fine: it costs one recompute pass, not correctness.
-    if cache.len() >= MEMO_CAPACITY {
-        cache.clear();
-    }
-    cache.insert(key.clone(), found.clone());
+    remember(
+        &mut memo().lock_recover(),
+        item.url.clone(),
+        print,
+        found.clone(),
+    );
     found
+}
+
+/// Reads every opportunity in `items` the memo cannot already answer for,
+/// spread over every core, so the [`demand`] calls of the ranking pass that
+/// follows all hit. Called with the whole visible store before it is ranked.
+///
+/// This is the cold pass a launch pays before the feed can show anything, and
+/// each posting is read on its own, so it splits cleanly. Also drops what the
+/// store no longer holds once that is most of the memo: `items` is the whole
+/// set, so anything else is a posting that has been swept or hidden, and one
+/// that comes back costs a single read.
+pub fn prewarm(items: &[Item]) {
+    let misses: Vec<(&Item, u64)> = {
+        let memo = memo().lock_recover();
+        items
+            .iter()
+            .filter(|item| item.item_type.is_opportunity())
+            .map(|item| (item, fingerprint(item)))
+            .filter(|(item, print)| memo.get(&item.url).is_none_or(|(known, _)| known != print))
+            .collect()
+    };
+
+    if misses.len() >= PREWARM_MIN {
+        let threads = std::thread::available_parallelism()
+            .map_or(1, |n| n.get())
+            .min(misses.len() / PREWARM_MIN)
+            .max(1);
+        let found: Vec<(String, u64, Vec<Demand>)> = std::thread::scope(|scope| {
+            let workers: Vec<_> = misses
+                .chunks(misses.len().div_ceil(threads))
+                .map(|part| {
+                    scope.spawn(move || {
+                        part.iter()
+                            .map(|(item, print)| (item.url.clone(), *print, demand_uncached(item)))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            // A part that panicked is left to `demand`, which reads it again
+            // on the caller's thread — where a panic is caught as it always was.
+            workers
+                .into_iter()
+                .flat_map(|worker| worker.join().unwrap_or_default())
+                .collect()
+        });
+        let mut memo = memo().lock_recover();
+        for (url, print, demand) in found {
+            remember(&mut memo, url, print, demand);
+        }
+    }
+
+    let mut memo = memo().lock_recover();
+    if memo.len() > 2 * items.len() + PREWARM_MIN {
+        let live: std::collections::HashSet<&str> = items.iter().map(|i| i.url.as_str()).collect();
+        memo.retain(|url, _| live.contains(url.as_str()));
+    }
+}
+
+/// Fewer misses than this are read one by one: a thread is not free, and the
+/// usual case after a scrape is a handful of changed postings.
+const PREWARM_MIN: usize = 64;
+
+fn remember(memo: &mut Memo, url: String, print: u64, demand: Vec<Demand>) {
+    // The keys are URLs, so this is bounded by the item cache, and `prewarm`
+    // drops the ones the store has let go. Dropping the whole map is a
+    // backstop: it costs one recompute pass, not correctness.
+    if memo.len() >= MEMO_CAPACITY && !memo.contains_key(&url) {
+        memo.clear();
+    }
+    memo.insert(url, (print, demand));
+}
+
+/// Everything [`demand_uncached`] reads, reduced to 64 bits, so the memo only
+/// answers for the text it read.
+///
+/// Not `DefaultHasher`: SipHash is built to resist an adversary choosing the
+/// keys, which a scraped description is not, and at ~1.5 GB/s it would add
+/// a fifth to every warm ranking pass. This reads eight bytes per step.
+fn fingerprint(item: &Item) -> u64 {
+    let mut h = Fingerprint(0x243F_6A88_85A3_08D3);
+    h.field(Some(&item.title));
+    h.field(item.requirements.as_deref());
+    h.field(item.responsibilities.as_deref());
+    h.field(item.description.as_deref());
+    h.field(Some(&item.content_text));
+    for tag in &item.tagged_skills {
+        h.field(Some(tag));
+    }
+    h.finish()
+}
+
+struct Fingerprint(u64);
+
+impl Fingerprint {
+    fn mix(&mut self, word: u64) {
+        self.0 = (self.0 ^ word)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            .rotate_left(31);
+    }
+
+    /// A field and its length, so "ab" + "c" and "a" + "bc" differ, and an
+    /// absent field differs from an empty one.
+    fn field(&mut self, text: Option<&str>) {
+        let Some(text) = text else {
+            self.mix(0xC4CE_B9FE_1A85_EC53);
+            return;
+        };
+        let (words, tail) = text.as_bytes().as_chunks::<8>();
+        for word in words {
+            self.mix(u64::from_le_bytes(*word));
+        }
+        let mut last = [0u8; 8];
+        last[..tail.len()].copy_from_slice(tail);
+        self.mix(u64::from_le_bytes(last));
+        self.mix(text.len() as u64);
+    }
+
+    /// MurmurHash3's finalizer, so every input bit reaches every output bit.
+    fn finish(self) -> u64 {
+        let mut h = self.0;
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xFF51_AFD7_ED55_8CCD);
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xC4CE_B9FE_1A85_EC53);
+        h ^ (h >> 33)
+    }
 }
 
 /// Which catalog skills this posting wants, in catalog order.
@@ -821,13 +950,16 @@ pub fn extract(item: &Item) -> Vec<String> {
 /// so the number has to stay ahead of the postings the cache can hold.
 const MEMO_CAPACITY: usize = 100_000;
 
-fn memo() -> &'static Mutex<HashMap<String, Vec<Demand>>> {
-    static MEMO: OnceLock<Mutex<HashMap<String, Vec<Demand>>>> = OnceLock::new();
+/// URL → (fingerprint of the text read, what it asked for).
+type Memo = HashMap<String, (u64, Vec<Demand>)>;
+
+fn memo() -> &'static Mutex<Memo> {
+    static MEMO: OnceLock<Mutex<Memo>> = OnceLock::new();
     MEMO.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Drops the memo. Called after a scrape, when a URL's text may have changed
-/// under a key we have already answered for.
+/// Drops the memo, to give its memory back when the cache is emptied. Never
+/// needed for correctness: an entry only answers for the text it was read from.
 pub fn clear_memo() {
     memo().lock_recover().clear();
 }
@@ -1351,12 +1483,11 @@ mod tests {
     use super::*;
     use crate::models::ItemType;
 
-    /// A distinct URL per fixture. `extract` memoizes on the URL — correctly,
-    /// since it is the primary key in production — so two fixtures sharing one
-    /// would have the second read back the first one's answer. A counter
-    /// rather than a hash of the text, because tests legitimately build
-    /// several items from the same title and body and then differ in the
-    /// enriched fields, which the URL must still distinguish.
+    /// A distinct URL per fixture, as in production, where the URL is the
+    /// primary key. The memo also checks the text it read, so two fixtures
+    /// sharing a URL would still each get their own answer — see
+    /// `the_memo_answers_only_for_the_text_it_read` — but each test reading
+    /// its own entry keeps them from evicting one another.
     fn posting(title: &str, body: &str) -> Item {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -1365,6 +1496,67 @@ mod tests {
             NEXT.fetch_add(1, Ordering::Relaxed)
         );
         Item::new(title, "Test", ItemType::Internship, url).with_content(body)
+    }
+
+    /// A re-scrape changes the text behind a URL the memo has already
+    /// answered for. The memo used to be cleared after every refresh for this;
+    /// now the answer is keyed on the text, so the new text is read and
+    /// nothing has to be thrown away.
+    #[test]
+    fn the_memo_answers_only_for_the_text_it_read() {
+        let before = posting("Software Engineering Intern", "Toronto, ON");
+        let mut after = before.clone();
+        after.requirements =
+            Some("Strong Python and PostgreSQL.\nExperience with Kubernetes.".into());
+
+        assert!(demand(&before).is_empty());
+        let read = extract(&after);
+        assert!(read.contains(&"Python".to_string()), "{read:?}");
+        assert!(read.contains(&"Kubernetes".to_string()), "{read:?}");
+        // And back: the old text is answered for again, not the newer one.
+        assert!(demand(&before).is_empty());
+    }
+
+    /// The fingerprint tells apart texts that only differ in where one field
+    /// ends and the next begins, and a field that is missing from one that is
+    /// empty — either would otherwise serve one posting's skills for another.
+    #[test]
+    fn the_fingerprint_sees_field_boundaries() {
+        let mut a = posting("Intern", "");
+        let mut b = a.clone();
+        a.requirements = Some("Python R".into());
+        a.responsibilities = Some("ust".into());
+        b.requirements = Some("Python".into());
+        b.responsibilities = Some(" Rust".into());
+        assert_ne!(fingerprint(&a), fingerprint(&b));
+
+        let mut empty = a.clone();
+        empty.description = Some(String::new());
+        assert_ne!(fingerprint(&a), fingerprint(&empty));
+        assert_eq!(fingerprint(&a), fingerprint(&a.clone()));
+    }
+
+    /// The parallel fill is an optimisation and nothing more: after it, every
+    /// posting reads exactly as it would have read on its own.
+    #[test]
+    fn prewarm_reads_what_demand_would() {
+        let bodies = [
+            "Requirements:\nStrong Python and SQL.\nNice to have: Docker.",
+            "You will build React and TypeScript front ends.",
+            "Must know Rust or Go. Kubernetes a plus.",
+            "Toronto, ON",
+        ];
+        let items: Vec<Item> = (0..PREWARM_MIN * 3)
+            .map(|n| {
+                let mut item = posting(&format!("Engineer {n}"), "");
+                item.description = Some(bodies[n % bodies.len()].to_string());
+                item
+            })
+            .collect();
+        prewarm(&items);
+        for item in &items {
+            assert_eq!(demand(item), demand_uncached(item), "{}", item.url);
+        }
     }
 
     /// What the automaton replaced, with the boundary rule spelled out: one

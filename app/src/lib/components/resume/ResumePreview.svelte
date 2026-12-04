@@ -284,6 +284,7 @@
             <ResumeSheet
               page={p}
               width={62}
+              greek
               class="rounded-[2px] ring-1 transition-shadow {n === current
                 ? 'ring-2 ring-brand'
                 : 'ring-black/15 group-hover:ring-brand/60'}"

@@ -358,6 +358,14 @@ See `app/README.md` for the source list, the command table, and Android setup.
 - **Never render a full result list.** The cache holds eighteen thousand items.
   Lists page through `InfiniteScroll`; a bare `{#each}` over a filtered feed is
   a visible stall on a phone.
+- **Paint is the budget on Linux.** WebKitGTK draws a maximized 4K window, and
+  three things decide whether it scrolls at 45 fps or 5. The DMABUF renderer
+  stays on except under NVIDIA's proprietary driver (`lib.rs`), because without
+  it every frame is copied through shared memory. No `backdrop-filter`: WebKit
+  re-blurs behind it on every repaint nearby, and behind the ⌘K palette that
+  held typing at 6 fps. Keep shadow blur small, as `--card-shadow` does. Also
+  measured and rejected: `content-visibility: auto` on list cards halved the
+  scroll rate.
 - **Nothing per-item may be expensive.** A filter, a sort comparator or a search
   runs over the whole cache, so anything inside one is paid eighteen thousand
   times: build no strings you were not asked for (the hub's specialty haystack

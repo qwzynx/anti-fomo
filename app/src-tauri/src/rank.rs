@@ -924,6 +924,13 @@ pub fn personalize_with(
 ) -> (Vec<Item>, Bars) {
     let w = &profile.weights;
 
+    // A whole set: read every posting's skills up front, in parallel, so the
+    // loop below only ever hits the memo. A single item (`bars` given) is the
+    // detail pane's rescore and reads its one posting inline.
+    if bars.is_none() {
+        skills::prewarm(&items);
+    }
+
     for item in &mut items {
         let mut acc = Acc::new(true);
 
@@ -1420,9 +1427,8 @@ mod tests {
     #[test]
     fn coverage_weighs_what_the_posting_insisted_on() {
         let now = Utc::now();
-        // A title of its own: `item` derives the URL from the title and
-        // `skills::demand` memoizes on the URL, so two fixtures sharing a
-        // title would have the second read back the first one's answer.
+        // A title of its own, so its URL is too. The memo checks the text as
+        // well as the URL now, but a fixture should not lean on that.
         let mut it = item("Intern at Bar", "S", ItemType::Internship).with_timestamp(now);
         it.requirements = Some(
             "Strong Python and 3+ years of PostgreSQL.\n             Nice to have:\n             Docker.\n             Kubernetes."

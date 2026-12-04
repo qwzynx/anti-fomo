@@ -1256,9 +1256,8 @@ async fn enrich_details(app: &AppHandle) -> CmdResult<usize> {
     state.scan.disarm();
     let written = written? + unsupported.len();
 
-    // The skill memo is keyed on URL and would otherwise keep serving the
-    // answer it computed before these descriptions existed.
-    skills::clear_memo();
+    // No memo to clear: it is keyed on the text it read as well as the URL,
+    // so these descriptions are read on the next rank and nothing else is.
     invalidate(&state);
     Ok(written)
 }
@@ -1406,10 +1405,6 @@ fn finalize(
     if let Err(e) = learn_boards(state) {
         log::warn!("could not update the board list: {e}");
     }
-    // A re-scrape can change the text behind a URL we have already extracted
-    // skills for, so the memo has to go with it.
-    skills::clear_memo();
-
     let mut conn = state.db.lock_recover();
     // Postings leave when they stop being offered, not when they get old: see
     // `db::sweep`. Run even when this scrape returned no rows: what closes,

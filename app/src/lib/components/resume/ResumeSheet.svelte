@@ -29,12 +29,31 @@
     page,
     /** On-screen width in CSS pixels; the height follows the page's shape. */
     width,
+    greek = false,
     class: klass = "",
   }: {
     page: ResumePage;
     width: number;
+    /**
+     * Each line of text as a grey bar, for a thumbnail. At 62px wide a line
+     * of type is a pixel tall and cannot be read, but WebKit still shapes
+     * every run of it: five thumbnails were four-fifths of the text on the
+     * Résumé page, a quarter of a second of its first paint, and paid again
+     * on every edit, since the preview redraws as you type.
+     */
+    greek?: boolean;
     class?: string;
   } = $props();
+
+  /**
+   * How long a run is, near enough for a bar a pixel tall. The layout knows
+   * the exact advance but does not ship it, and the page beside the
+   * thumbnails is the one that has to be exact.
+   */
+  function barWidth(item: { text: string; size: number; style: ResumeFontStyle; tracking: number }): number {
+    const em = item.style === "bold" || item.style === "bolditalic" ? 0.55 : 0.5;
+    return item.text.trimEnd().length * (item.size * em + (item.tracking || 0));
+  }
 
   const FAMILY = {
     serif: '"Resume Serif", "Liberation Serif", "Times New Roman", serif',
@@ -65,6 +84,15 @@
   {#each page.items as item, i (i)}
     {#if item.kind === "rect"}
       <rect x={item.x} y={item.y} width={item.w} height={item.h} fill={cssColor(item.color)} />
+    {:else if item.kind === "text" && greek}
+      <rect
+        x={item.x}
+        y={item.y - item.size * 0.68}
+        width={barWidth(item)}
+        height={item.size * 0.6}
+        fill={cssColor(item.color)}
+        opacity="0.45"
+      />
     {:else if item.kind === "text"}
       <text
         x={item.x}
