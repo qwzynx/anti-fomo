@@ -45,7 +45,7 @@
          and for the case where it doesn't. -->
     <button
       onclick={onMore}
-      class="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
+      class="btn-soft"
     >
       Show more
     </button>

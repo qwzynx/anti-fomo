@@ -92,11 +92,9 @@
   });
 </script>
 
-<section class="mb-4 rounded-xl border border-line-soft p-4" aria-labelledby="tracker-{item.url}">
-  <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-    <p id="tracker-{item.url}" class="text-[11px] font-bold tracking-wide text-subtle uppercase">
-      Your application
-    </p>
+<section class="rounded-[20px] bg-sidebar p-5" aria-labelledby="tracker-{item.url}">
+  <div class="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <h3 id="tracker-{item.url}" class="font-display text-[17px] font-bold">Your application</h3>
     {#if summary}
       <p class="text-[12px] text-muted">{summary}</p>
     {/if}
@@ -111,8 +109,8 @@
           onclick={() => pick(s.value)}
           aria-pressed={active}
           title={active ? `${s.hint} — choose again to clear` : s.hint}
-          class="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-colors
-                 {active ? s.activeClass : 'border border-line text-muted hover:border-subtle hover:text-foreground'}"
+          class="inline-flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition-colors
+                 {active ? s.activeClass : 'border border-line bg-surface text-muted hover:border-subtle hover:text-foreground'}"
         >
           {#if active}<Check size={11} strokeWidth={3} />{/if}
           {s.label}
@@ -122,7 +120,7 @@
     {#if !noteOpen}
       <button
         onclick={() => (noteOpen = true)}
-        class="h-7 rounded-full px-2 text-[12px] font-semibold text-brand hover:underline"
+        class="h-8 rounded-full px-2 text-[12.5px] font-semibold text-brand hover:underline"
       >
         Add note
       </button>
@@ -168,7 +166,7 @@
       maxlength="2000"
       placeholder="Referral, recruiter, interview dates, follow-ups…"
       aria-label="Note on this application"
-      class="control control-focus mt-3 block w-full resize-y text-sm leading-relaxed"
+      class="control control-focus mt-3 block w-full resize-y rounded-2xl border-transparent text-sm leading-relaxed shadow-card"
     ></textarea>
   {/if}
 </section>

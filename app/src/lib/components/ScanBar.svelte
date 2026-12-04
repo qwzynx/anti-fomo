@@ -37,7 +37,7 @@
           <button
             type="button"
             onclick={() => feed.applyPending()}
-            class="rounded-lg bg-brand-soft px-2.5 py-1 font-semibold text-brand-soft-fg transition-colors hover:bg-brand hover:text-brand-fg"
+            class="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-soft-fg transition-colors hover:bg-brand hover:text-brand-fg"
           >
             Show new results
           </button>
@@ -46,7 +46,7 @@
           type="button"
           onclick={() => feed.stop()}
           disabled={stopping}
-          class="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 font-semibold text-muted transition-colors hover:border-subtle hover:text-foreground disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-semibold text-muted transition-colors hover:border-subtle hover:text-foreground disabled:opacity-50"
         >
           <Square size={11} class="fill-current" />
           {stopping ? "Stopping…" : "Stop"}
@@ -67,7 +67,7 @@
       <button
         type="button"
         onclick={() => feed.applyPending()}
-        class="rounded-lg bg-brand-soft px-2.5 py-1 font-semibold text-brand-soft-fg transition-colors hover:bg-brand hover:text-brand-fg"
+        class="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-soft-fg transition-colors hover:bg-brand hover:text-brand-fg"
       >
         Show new results
       </button>
@@ -87,7 +87,7 @@
       feed.applyPending();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }}
-    class="animate-fade-up fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-1/2 z-30 md:left-[calc(50%+116px)] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-[13px] font-semibold text-brand-fg shadow-lg shadow-brand/30 transition-colors hover:bg-brand-hover md:top-16"
+    class="animate-fade-up fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-[13px] font-semibold text-brand-fg shadow-lg shadow-brand/30 transition-colors hover:bg-brand-hover md:top-[84px]"
   >
     <ChevronUp size={14} strokeWidth={2.5} />
     Show new results

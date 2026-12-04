@@ -7,7 +7,7 @@
  * hide half of what you kept. Persisted like Roles' (`ui.`-prefixed, so Rust
  * does not re-rank for it) so the chips survive leaving the page. The
  * application status filter is not here: it lives in the URL (`?stage=`), so
- * the Today page can link straight to it.
+ * Home can link straight to it.
  */
 
 import * as api from "./api";

@@ -153,7 +153,7 @@ Everything ships from `/app`:
     replays ops rather than reading the file back and will happily report text
     that never reached the page.
     A job description pasted in from anywhere (`/resume/tailor` with no
-    `?url=`, the sidebar's "Tailor résumé") is a `pasted_postings` row with
+    `?url=`, Résumé's "Tailor for a job") is a `pasted_postings` row with
     the URL `pasted:<id>`; `item_detail` builds an `Item` from it through
     `sections::split`, so every résumé command works on it unchanged. Rows
     are never edited — the skill memo is keyed by URL. Empty text is a version
@@ -251,33 +251,49 @@ Everything ships from `/app`:
   - `lib.rs` holds `run()` with `#[cfg_attr(mobile, tauri::mobile_entry_point)]`;
     `main.rs` is only a shim. **Mobile will not build if real code moves into
     `main.rs`.**
-- **`app/src`** — the Svelte UI. Routes are `/` (feed), `/internships`, `/saved`,
-  `/resume`, `/resume/tailor` and `/settings`. **It is an app shell, not a
-  page**: the root layout is exactly the window (`h-dvh`), with `Sidebar` at
-  `md:` and up (views with counts, saved searches, tools, sync status) and the
-  bottom tab bar below it — the two are
-  never on screen together. Every route is a column: `PageHeader` is a
-  one-line toolbar (title, count, an optional middle slot such as a search
-  field, actions), and beneath it panes that scroll on their own (the `pane`
-  utility). Nothing scrolls the window and there is no footer. Build new views
-  from `toolbar`/`pane`/`tool`/`btn-primary`/`eyebrow`/`kbd` in `app.css`, at
-  13px UI text. `lib/feed.svelte.ts` is
+- **`app/src`** — the Svelte UI. Routes are `/` (Home), `/internships`
+  (Roles), `/events`, `/saved`, `/resume`, `/resume/tailor` and `/settings`.
+  **It is an app shell, not a page**: the root layout is exactly the window
+  (`h-dvh`), with `TopBar` at `md:` and up (logo, the ⌘K search pill, the
+  views from `lib/nav.ts` with counts, sync status, theme, Settings) and the
+  bottom tab bar below it — the two render the same `NAV` and are never on
+  screen together. Every route is a column beneath it: `PageHeader` is a
+  one-line toolbar (title, count, an optional middle slot, actions) that also
+  carries search/refresh/Settings on a phone, where there is no top bar; a
+  view that opens with its own heading passes `desktop={false}` so it shows
+  on a phone only. Beneath it, panes scroll on their own (the `pane`
+  utility). Nothing scrolls the window and there is no footer. The look is
+  soft and rounded: white `card`s (18px radius, `shadow-card`) on a warm
+  ground, `pill`/`pill-on` for filters and choices, `btn-primary`/`btn-soft`
+  for actions, `tool` for quiet icon buttons, 14px body text and Outfit
+  (`font-display`) for headings. Build new views from those utilities in
+  `app.css`. `lib/feed.svelte.ts` is
   the single shared store; pages derive from it rather than fetching
-  independently. **The three item lists are `$state.raw`**: the hub holds the
+  independently. **The item lists are `$state.raw`**: the hub holds the
   whole opportunity cache, and plain `$state` deep-proxies every row and every
   nested array on assignment, which is seconds of frozen window per load. A raw
   list is a snapshot — replaced whole, never edited in place — so what *is*
   per-item and live (saved, seen, skill coverage) lives in reactive sets keyed
   by URL instead, read through `feed.isSaved` / `feed.isSeen` / `feed.match`.
   Never write to a field on an item and expect the UI to notice.
-  - The feed and the saved list render through `ItemList`, which honours the
-    card/list/compact `density` store and reveals results a page at a time.
+  - Home renders the feed as `FeedCard`s between two rails (`ProfileCard` —
+    skills, interests, résumés, saved searches — on the left at `lg:`, and
+    "Closing this week" plus "Applications in play" on the right at `xl:`).
+    Roles and Saved list through `ItemRow`, one card shape for a phone's width
+    and the list beside the detail pane. Every list reveals a page at a time.
+  - `/events` reads `feed.events`, its own command (`get_events`: every event
+    still to come, soonest first, uncapped — a week of meetups can rank out
+    of the feed's 400). An event with `closes_at` is an open call (a Devpost
+    hackathon, whose `timestamp` is when entries *opened*), so it is listed
+    under "Hackathons open now" rather than placed on the agenda; the rest
+    are grouped by day, filtered by city (keyed on the text before the comma,
+    accents stripped, so "Montréal, QC" and "Montreal, QC" are one city).
   - The setup form (`Onboarding.svelte`) is a full-screen gate, deliberately not
     a `Modal` (a stray Escape must not strand an empty first-run feed). The store's
     `onboarding` is `unknown | needed | offered | done` so a returning reader never
     sees it flash; `feed.scrapeNow()` calls Rust directly rather than `refresh()`,
     which gives up if one is already running, and resolves when the *run* ends,
-    not when the feed is usable: the form offers "Open Today" as soon as rows exist.
+    not when the feed is usable: the form offers "Open Home" as soon as rows exist.
     While a scrape runs the store reloads single-flight at most every three seconds
     (an event during a load marks it dirty; a sequence token drops a stale load),
     with the spacing growing with how long a load took (at forty thousand roles the
@@ -286,7 +302,7 @@ Everything ships from `/app`:
     away from its top. `ScanBar` is the one place a running scrape is visible and
     stoppable from every route. The seniority and region choices come
     from `list_setup_options`, not a copy: they are matched by equality and a typo
-    matches nothing. Today's "Last call" band is its own list (`get_last_call`),
+    matches nothing. Home's "Closing this week" is its own list (`get_last_call`),
     since a strong posting closing tomorrow can rank past the feed's 400.
   - `/internships` is a job-board split pane at `lg:` — result list beside a
     detail column — and falls back to the plain list plus `ItemModal` below
@@ -305,7 +321,7 @@ Everything ships from `/app`:
     (`lib/savedFilters.svelte.ts`, `ui.saved_filters`), so a Roles chip never
     hides what was kept. Applications are not a view of their own: the
     application status is a filter on Saved, in the URL as `?stage=`
-    (`lib/applications.ts`), which is what Today's "in play" tile links to.
+    (`lib/applications.ts`), which is what Home's "Applications in play" links to.
   - **Feedback for an action is a toast** (`lib/toast.svelte.ts`), with an Undo
     where the action can be taken back. `feed.error` and its banner are only
     for a refresh that failed. Destructive actions ask through

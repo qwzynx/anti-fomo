@@ -77,6 +77,8 @@ let internships = $state.raw<ScrapedItem[]>([]);
 let saved = $state.raw<ScrapedItem[]>([]);
 /** Strong postings closing within a week. Its own list: see `api.getLastCall`. */
 let lastCall = $state.raw<ScrapedItem[]>([]);
+/** Every event still to come, soonest first. Its own list: see `api.getEvents`. */
+let events = $state.raw<ScrapedItem[]>([]);
 let status = $state<FeedStatus | null>(null);
 let major = $state(DEFAULT_MAJOR);
 let interests = $state.raw<string[]>([]);
@@ -171,11 +173,12 @@ function reset(set: SvelteSet<string>, values: Iterable<string>) {
 
 async function loadAll() {
   const mine = ++loadSeq;
-  const [feedItems, internshipItems, savedItems, lastCallItems, st, apps] = await Promise.all([
+  const [feedItems, internshipItems, savedItems, lastCallItems, eventItems, st, apps] = await Promise.all([
     api.getFeed(major),
     api.getInternships(major),
     api.getSaved(),
     api.getLastCall(major),
+    api.getEvents(major),
     api.feedStatus(),
     // The tracker is a nicety on top of the lists: a failure here must not
     // take the whole load down with it.
@@ -189,6 +192,7 @@ async function loadAll() {
   internships = internshipItems;
   saved = savedItems;
   lastCall = lastCallItems;
+  events = eventItems;
   status = st;
   refreshing = st.refreshing;
   // A reload means a scrape or an enrichment pass landed, so a posting the
@@ -202,7 +206,7 @@ async function loadAll() {
     savedItems.map((i) => i.url),
   );
   const seen: string[] = [];
-  for (const list of [feedItems, internshipItems, savedItems, lastCallItems]) {
+  for (const list of [feedItems, internshipItems, savedItems, lastCallItems, eventItems]) {
     for (const item of list) if (item.seen) seen.push(item.url);
   }
   reset(seenUrls, seen);
@@ -342,6 +346,9 @@ export const feed = {
   },
   get lastCall() {
     return lastCall;
+  },
+  get events() {
+    return events;
   },
   get status() {
     return status;
@@ -821,10 +828,11 @@ export const feed = {
    * Settings "restore hidden items" button is still there for the rest.
    */
   async dismiss(item: ScrapedItem) {
-    const before = { items, internships, lastCall };
+    const before = { items, internships, lastCall, events };
     items = items.filter((i) => i.url !== item.url);
     internships = internships.filter((i) => i.url !== item.url);
     lastCall = lastCall.filter((i) => i.url !== item.url);
+    events = events.filter((i) => i.url !== item.url);
     try {
       await api.setDismissed(item.url, true);
       status = await api.feedStatus();
@@ -833,7 +841,7 @@ export const feed = {
         run: () => this.undismiss(item),
       });
     } catch (e) {
-      ({ items, internships, lastCall } = before);
+      ({ items, internships, lastCall, events } = before);
       toast.error("hide it", e);
     }
   },

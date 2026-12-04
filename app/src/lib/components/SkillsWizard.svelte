@@ -102,7 +102,7 @@
       <Icon size={15} class="text-brand" />
       <h3 class="text-xs font-bold tracking-wide text-subtle uppercase">{category.name}</h3>
       {#if have > 0}
-        <span class="rounded-md bg-brand-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-soft-fg">
+        <span class="rounded-[10px] bg-brand-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-soft-fg">
           {have}
         </span>
       {/if}
@@ -226,7 +226,7 @@
         {:else}
           {#each picked as category (category.name)}
             {@const Icon = skillCategoryIcon(category.name)}
-            <section class="mb-5 last:mb-0 rounded-xl bg-line-soft p-4">
+            <section class="mb-5 last:mb-0 rounded-2xl bg-line-soft p-4">
               <p
                 class="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide text-subtle uppercase"
               >
@@ -237,7 +237,7 @@
               <div class="flex flex-wrap gap-1.5">
                 {#each category.skills as skill (skill)}
                   <span
-                    class="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted shadow-sm"
+                    class="inline-flex items-center gap-1 rounded-[10px] bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted shadow-sm"
                   >
                     <Check size={11} strokeWidth={3} class="text-brand" />
                     {skill}
@@ -261,13 +261,13 @@
           <button
             onclick={clearAll}
             disabled={total === 0}
-            class="-ml-2 rounded-lg px-2 py-2 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:text-subtle disabled:hover:bg-transparent"
+            class="-ml-2 rounded-xl px-2 py-2 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:text-subtle disabled:hover:bg-transparent"
           >
             Clear all
           </button>
           <button
             onclick={close}
-            class="rounded-xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
+            class="rounded-2xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
           >
             Done
           </button>
@@ -277,7 +277,7 @@
           {#if step > 0}
             <button
               onclick={() => (step -= 1)}
-              class="flex items-center gap-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-line-soft hover:text-foreground"
+              class="flex items-center gap-1 rounded-2xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-line-soft hover:text-foreground"
             >
               <ArrowLeft size={15} />
               Back
@@ -290,7 +290,7 @@
             {#if step > 0 && step < lastStep}
               <button
                 onclick={() => (step = lastStep)}
-                class="rounded-xl px-3 py-2.5 text-sm font-semibold text-subtle transition-colors hover:text-foreground"
+                class="rounded-2xl px-3 py-2.5 text-sm font-semibold text-subtle transition-colors hover:text-foreground"
               >
                 Skip the rest
               </button>
@@ -298,7 +298,7 @@
             {#if step === lastStep}
               <button
                 onclick={finish}
-                class="flex items-center gap-1.5 rounded-xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
+                class="flex items-center gap-1.5 rounded-2xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
               >
                 Save my skills
                 <Check size={16} strokeWidth={2.5} />
@@ -306,7 +306,7 @@
             {:else}
               <button
                 onclick={() => (step += 1)}
-                class="flex items-center gap-1 rounded-xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
+                class="flex items-center gap-1 rounded-2xl bg-brand px-6 py-2.5 font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
               >
                 {step === 0 ? "Get started" : "Next"}
                 <ChevronRight size={16} strokeWidth={2.5} />

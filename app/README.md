@@ -322,6 +322,7 @@ for the one posting the pane is showing.
 | `get_feed(major?)` | top 400 ranked list rows |
 | `get_internships(major?)` | every job/internship as a list row, ranked |
 | `get_last_call(major?)` | strong postings closing within a week, soonest first, capped |
+| `get_events(major?)` | every event still to come, soonest first, uncapped |
 | `get_item_detail(url)` | one posting in full — description, sections, score breakdown |
 | `set_application(url, status, note)` / `get_applications()` | the application tracker on saved roles: applied → screening → interviews → offer / accepted, or rejected / withdrawn / ghosted, plus a note (columns on `item_state`). Each change of status is also a dated row in `application_history`, returned for an Undo and listed per role |
 | `undo_application_change(url, id)` | takes back one change of status and its history row, and returns the application as it now stands |

@@ -33,7 +33,7 @@
   // What you kept, as a mailbox: a list beside the item. Searched and filtered
   // the way Roles is — the same query syntax, description hits and filter bar
   // — then narrowed by kind and, for roles, by where your application stands.
-  // The application filter lives in the URL (`?stage=`), so the Today page can
+  // The application filter lives in the URL (`?stage=`), so Home can
   // link straight to the ones in play; the search and chips live in
   // `savedFilters`, outside the page, so they survive leaving it.
 
@@ -103,7 +103,7 @@
     savedFilters.clear();
   }
 
-  /** The stage lives in the URL, so the Today page can link straight to it. */
+  /** The stage lives in the URL, so Home can link straight to it. */
   const stage = $derived(parseStage(page.url.searchParams.get("stage")));
   const tracking = $derived(isTrackingStage(stage));
 
@@ -263,163 +263,153 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="flex h-full min-h-0 flex-col">
-  <PageHeader title="Saved" {subtitle}>
-    <label
-      class="flex h-8 w-full max-w-md min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 transition-colors focus-within:border-brand"
-    >
-      <Search size={14} class="shrink-0 text-subtle" />
-      <input
-        bind:this={searchInput}
-        value={draft}
-        oninput={(e) => onDraft(e.currentTarget.value)}
-        type="search"
-        placeholder="Search saved roles, stories, events"
-        aria-label="Search saved"
-        title={'Every word must match. "exact phrase" · -exclude · company:name'}
-        autocomplete="off"
-        spellcheck="false"
-        class="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
-      />
-      {#if draft}
-        <button
-          onclick={clearQuery}
-          aria-label="Clear search"
-          class="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-subtle hover:bg-hover hover:text-foreground"
-        >
-          <X size={13} />
-        </button>
-      {:else}
-        <span class="kbd hidden lg:inline-flex" title="Press / to search">/</span>
-      {/if}
-    </label>
-    {#snippet actions()}
+  <PageHeader title="Saved" {subtitle} desktop={false} />
+
+  <div class="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col">
+    <div class="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 sm:px-6 md:pt-5">
+      <label
+        class="flex h-12 min-w-0 flex-1 basis-72 items-center gap-3 rounded-full bg-surface pr-2 pl-5 shadow-card transition-shadow focus-within:ring-2 focus-within:ring-brand md:max-w-[760px]"
+      >
+        <Search size={18} class="shrink-0 text-subtle" />
+        <input
+          bind:this={searchInput}
+          value={draft}
+          oninput={(e) => onDraft(e.currentTarget.value)}
+          type="search"
+          placeholder="Search saved roles, stories, events"
+          aria-label="Search saved"
+          title={'Every word must match. "exact phrase" · -exclude · company:name'}
+          autocomplete="off"
+          spellcheck="false"
+          class="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+        {#if draft}
+          <button onclick={clearQuery} aria-label="Clear search" class="tap h-9 w-9 shrink-0">
+            <X size={16} />
+          </button>
+        {:else}
+          <span class="kbd mr-2 hidden lg:inline-flex" title="Press / to search">/</span>
+        {/if}
+      </label>
       {#if !tracking}
-        <!-- A segmented control, the way an app picks a mailbox. -->
-        <div
-          class="hidden items-center rounded-md border border-line bg-surface p-0.5 sm:flex"
-          role="group"
-          aria-label="Kind"
-        >
+        <div class="flex shrink-0 flex-wrap items-center gap-1.5" role="group" aria-label="Kind">
           {#each KINDS as k (k.key)}
             {@const n = kindCounts.get(k.key) ?? 0}
             {#if k.key === "All" || n > 0 || kind === k.key}
               <button
                 onclick={() => (kind = k.key)}
                 aria-pressed={kind === k.key}
-                class="h-6 rounded px-2.5 text-[12px] font-medium transition-colors
-                       {kind === k.key ? 'bg-hover text-foreground' : 'text-subtle hover:text-foreground'}"
+                class="pill {kind === k.key ? 'pill-on' : ''}"
               >
                 {k.key}
-                <span class="ml-0.5 tabular-nums opacity-70">{n}</span>
+                <span class="text-[12px] tabular-nums opacity-70">{n}</span>
               </button>
             {/if}
           {/each}
         </div>
       {/if}
-    {/snippet}
-  </PageHeader>
-
-  <!-- The same bar as Roles. "Your application" is left off: the status row
-       below says more, with a count on each. -->
-  <RoleFilterBar
-    filters={f}
-    set={(patch) => Object.assign(savedFilters.filters, patch)}
-    items={feed.saved}
-    searching={!parsed.empty}
-    onClear={clearAll}
-    applied={false}
-    id="saved-filters"
-  />
-
-  {#if (kind === "All" || kind === "Roles" || tracking) && ((stageCounts.get("tracked") ?? 0) > 0 || stage !== "any")}
-    <div class="shrink-0 border-b border-line">
-      <div
-        class="scrollbar-hide flex items-center gap-1.5 overflow-x-auto px-4 py-2"
-        role="group"
-        aria-label="Filter by application status"
-      >
-        <ListChecks size={13} class="mr-1 shrink-0 text-subtle" />
-        {#each stageChips as chip (chip.key)}
-          {#if chip.count === null || chip.count > 0 || stage === chip.key}
-            <button
-              onclick={() => setStage(chip.key)}
-              aria-pressed={stage === chip.key}
-              class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12px] transition-colors
-                     {stage === chip.key
-                ? 'bg-brand font-semibold text-brand-fg'
-                : 'border border-line bg-surface font-medium text-muted hover:text-foreground'}"
-            >
-              {#if isStatus(chip.key)}
-                <span class="h-2 w-2 rounded-full {statusDotClass(chip.key)}"></span>
-              {/if}
-              {chip.label}
-              {#if chip.count !== null}
-                <span class="tabular-nums opacity-70">{chip.count}</span>
-              {/if}
-            </button>
-          {/if}
-        {/each}
-      </div>
     </div>
-  {/if}
 
-  <div class="min-h-0 flex-1">
-    {#if feed.loading}
-      <div class="p-2"><RowSkeleton count={8} /></div>
-    {:else if feed.saved.length === 0}
-      <EmptyState
-        icon={Bookmark}
-        title="Nothing saved yet"
-        body="Save any role, story or event and it stays here — even after the listing ages out of the feed. Saved roles get an application tracker."
-        actionLabel="Browse roles"
-        onAction={() => goto("/internships")}
-      />
-    {:else if list.length === 0 && searching && narrowed.length === 0}
-      <EmptyState
-        icon={Search}
-        title="Nothing saved matches"
-        body={!parsed.empty && activeFilters === 0
-          ? `Nothing you saved matches “${f.query.trim()}”. Try fewer words, or a shorter one — words match at their start, so “eng” finds “engineer”.`
-          : "Nothing you saved fits every filter at once. Try dropping one."}
-        actionLabel="Clear search and filters"
-        onAction={clearAll}
-      />
-    {:else if list.length === 0}
-      <EmptyState
-        icon={tracking ? ListChecks : Bookmark}
-        title={emptyTitle}
-        body={tracking
-          ? "Open a saved role and mark it Applied — it will be tracked here through screening, interviews and offers, with the date of every step."
-          : "You have saved items, just none that match this view."}
-        actionLabel="Show everything saved"
-        onAction={showEverything}
-      />
-    {:else}
-      <div class="flex h-full min-h-0">
-        <div class="pane w-full lg:w-[400px] lg:shrink-0 lg:border-r lg:border-line">
-          {#each visible as item (item.url)}
-            <ItemRow
-              {item}
-              variant={wide ? "dense" : "band"}
-              lead={isRole(item) ? "auto" : "type"}
-              meta={metaFor(item)}
-              dismissable={false}
-              selected={selected?.url === item.url}
-              onOpen={(i) => (selected = i)}
-              {marks}
-            />
+    <!-- The same bar as Roles. "Your application" is left off: the status row
+         below says more, with a count on each. -->
+    <RoleFilterBar
+      filters={f}
+      set={(patch) => Object.assign(savedFilters.filters, patch)}
+      items={feed.saved}
+      searching={!parsed.empty}
+      onClear={clearAll}
+      applied={false}
+      id="saved-filters"
+    />
+
+    {#if (kind === "All" || kind === "Roles" || tracking) && ((stageCounts.get("tracked") ?? 0) > 0 || stage !== "any")}
+      <div class="shrink-0">
+        <div
+          class="scrollbar-hide flex items-center gap-2 overflow-x-auto px-4 pb-3 sm:px-6"
+          role="group"
+          aria-label="Filter by application status"
+        >
+          <ListChecks size={15} class="mr-0.5 shrink-0 text-subtle" />
+          {#each stageChips as chip (chip.key)}
+            {#if chip.count === null || chip.count > 0 || stage === chip.key}
+              <button
+                onclick={() => setStage(chip.key)}
+                aria-pressed={stage === chip.key}
+                class="pill shrink-0 {stage === chip.key ? 'pill-on' : ''}"
+              >
+                {#if isStatus(chip.key)}
+                  <span class="h-2 w-2 rounded-full {statusDotClass(chip.key)}"></span>
+                {/if}
+                {chip.label}
+                {#if chip.count !== null}
+                  <span class="tabular-nums opacity-70">{chip.count}</span>
+                {/if}
+              </button>
+            {/if}
           {/each}
-          <InfiniteScroll {shown} total={list.length} noun="items" onMore={() => (shown += PAGE)} />
         </div>
-        {#if wide && selected}
-          <section class="flex min-w-0 flex-1 flex-col" aria-label="Saved item">
-            {#key selected.url}
-              <ItemDetail item={selected} dismissable={false} />
-            {/key}
-          </section>
-        {/if}
       </div>
     {/if}
+
+    <p class="hidden shrink-0 px-4 pb-3 text-[14px] text-muted sm:block sm:px-6">{subtitle}</p>
+
+    <div class="min-h-0 flex-1">
+      {#if feed.loading}
+        <div class="px-4 sm:px-6 lg:w-[452px]"><RowSkeleton count={8} /></div>
+      {:else if feed.saved.length === 0}
+        <EmptyState
+          icon={Bookmark}
+          title="Nothing saved yet"
+          body="Save any role, story or event and it stays here — even after the listing ages out of the feed. Saved roles get an application tracker."
+          actionLabel="Browse roles"
+          onAction={() => goto("/internships")}
+        />
+      {:else if list.length === 0 && searching && narrowed.length === 0}
+        <EmptyState
+          icon={Search}
+          title="Nothing saved matches"
+          body={!parsed.empty && activeFilters === 0
+            ? `Nothing you saved matches “${f.query.trim()}”. Try fewer words, or a shorter one — words match at their start, so “eng” finds “engineer”.`
+            : "Nothing you saved fits every filter at once. Try dropping one."}
+          actionLabel="Clear search and filters"
+          onAction={clearAll}
+        />
+      {:else if list.length === 0}
+        <EmptyState
+          icon={tracking ? ListChecks : Bookmark}
+          title={emptyTitle}
+          body={tracking
+            ? "Open a saved role and mark it Applied — it will be tracked here through screening, interviews and offers, with the date of every step."
+            : "You have saved items, just none that match this view."}
+          actionLabel="Show everything saved"
+          onAction={showEverything}
+        />
+      {:else}
+        <div class="flex h-full min-h-0 gap-5 px-4 sm:px-6">
+          <div class="pane -mx-1 flex w-full flex-col gap-2.5 px-1 pt-0.5 lg:w-[428px] lg:shrink-0">
+            {#each visible as item (item.url)}
+              <ItemRow
+                {item}
+                lead={isRole(item) ? "auto" : "type"}
+                meta={metaFor(item)}
+                dismissable={false}
+                selected={selected?.url === item.url}
+                onOpen={(i) => (selected = i)}
+                {marks}
+              />
+            {/each}
+            <InfiniteScroll {shown} total={list.length} noun="items" onMore={() => (shown += PAGE)} />
+          </div>
+          {#if wide && selected}
+            <section class="card mb-5 flex min-w-0 flex-1 flex-col overflow-hidden" aria-label="Saved item">
+              {#key selected.url}
+                <ItemDetail item={selected} dismissable={false} />
+              {/key}
+            </section>
+          {/if}
+        </div>
+      {/if}
+    </div>
   </div>
 </div>
 

@@ -10,7 +10,7 @@
   import SearchPalette from "$lib/components/SearchPalette.svelte";
   import SkillsWizard from "$lib/components/SkillsWizard.svelte";
   import Toaster from "$lib/components/Toaster.svelte";
-  import Sidebar from "$lib/components/Sidebar.svelte";
+  import TopBar from "$lib/components/TopBar.svelte";
   import { installErrorHandlers } from "$lib/errors";
   import { feed } from "$lib/feed.svelte";
   import { roles } from "$lib/roles.svelte";
@@ -70,25 +70,25 @@
 <svelte:window onkeydown={onKeydown} />
 
 <!--
-  An app, not a page. The shell is exactly the window: a sidebar at md: and up,
-  and beside it a column whose views each own their scrolling — a toolbar that
-  stays put over panes that scroll beneath it. Nothing scrolls the window, so
-  there is no footer to reach and no title that slides away.
+  An app, not a page. The shell is exactly the window: a top bar at md: and up,
+  and beneath it a column whose views each own their scrolling — panes that
+  scroll under chrome that stays put. Nothing scrolls the window, so there is
+  no footer to reach and no title that slides away.
 
-  Phones have no sidebar; the tab bar below carries navigation, and the column
+  Phones have no top bar; the tab bar below carries navigation, and the column
   leaves room for it.
 
   `inert` while the setup form is up: it covers the screen, and without this
   Tab would walk straight through it into a page that is not there yet.
 -->
 <div
-  class="flex h-dvh overflow-hidden bg-background font-sans text-[13px] text-foreground"
+  class="flex h-dvh flex-col overflow-hidden bg-background font-sans text-[14px] text-foreground"
   inert={setup}
 >
-  <Sidebar />
+  <TopBar />
 
   <div
-    class="flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
+    class="flex min-h-0 min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
   >
     <ScanBar />
 
@@ -104,7 +104,7 @@
         <button
           onclick={() => feed.clearError()}
           aria-label="Dismiss"
-          class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md hover:bg-star/10"
+          class="flex h-6 w-6 shrink-0 items-center justify-center rounded-[10px] hover:bg-star/10"
         >
           <X size={13} />
         </button>
@@ -124,7 +124,7 @@
 </div>
 
 <!-- Mounted once here rather than per page: search, the settings button, the
-     Today nudge and any job detail all open the same things through the store. -->
+     Home nudge and any job detail all open the same things through the store. -->
 <SearchPalette onOpen={(item) => (found = item)} />
 <ItemModal item={found} onClose={() => (found = null)} />
 <SkillsWizard />

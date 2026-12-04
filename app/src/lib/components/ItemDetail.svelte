@@ -102,6 +102,8 @@
 
   const logo = $derived(logoFor(item.url));
   const parts = $derived(splitTitle(item));
+  /** The employer: its own field where the source gave one, else the title's " at …". */
+  const company = $derived(item.company?.trim() || parts.secondary);
   const tags = $derived(tagsFor(item));
   const cta = $derived(ctaLabel(item));
   const TypeIcon = $derived(iconForType(item.item_type));
@@ -165,202 +167,192 @@
   }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
-  <!-- The action bar: what this is on the left, what you can do on the right. -->
-  <div class="flex h-[44px] shrink-0 items-center gap-1 border-b border-line px-3">
-    <span
-      class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide uppercase {typeBadgeClass(
-        item.item_type,
-      )}"
-    >
-      <TypeIcon size={11} strokeWidth={2.5} />
-      {item.item_type}
-    </span>
-    <span class="ml-1.5 min-w-0 truncate text-[12px] text-subtle">via {item.source_platform}</span>
-    <div class="ml-auto flex shrink-0 items-center gap-0.5">
+<div class="pane selectable relative flex min-h-0 flex-1 flex-col gap-6 px-5 py-6 sm:px-7">
+  {#if onClose}
+    <button onclick={onClose} aria-label="Close" class="tap absolute top-3 right-3 h-10 w-10">
+      <X size={18} />
+    </button>
+  {/if}
+
+  <!-- Who and what, the facts worth a glance, and everything you can do about
+       it — all above the fold, the way a job board leads with Apply. -->
+  <header class="flex flex-col gap-4">
+    <div class="flex items-start gap-4 {onClose ? 'pr-10' : ''}">
+      {#if logo && !logoFailed}
+        <img
+          src={logo}
+          alt=""
+          width="64"
+          height="64"
+          onerror={() => (logoFailed = true)}
+          class="h-16 w-16 shrink-0 rounded-[18px] border border-line-soft bg-white object-contain p-2"
+        />
+      {:else}
+        <div
+          class="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] {typeBadgeClass(item.item_type)}"
+          aria-hidden="true"
+        >
+          <TypeIcon size={26} strokeWidth={2} />
+        </div>
+      {/if}
+      <div class="min-w-0 flex-1">
+        <h2 id={titleId} class="font-display text-[24px] leading-tight font-bold text-pretty sm:text-[27px]">
+          {parts.primary}
+        </h2>
+        <p class="mt-1 text-[14.5px]">
+          {#if company}<span class="font-semibold text-brand">{company}</span>
+            <span class="text-muted">·</span>{/if}
+          <span class="text-muted">{meta}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-1.5">
+      <span class="chip inline-flex items-center gap-1 px-3 py-1 text-[12.5px] {typeBadgeClass(item.item_type)}">
+        <TypeIcon size={13} strokeWidth={2.4} />{item.item_type}
+      </span>
+      {#if pay}
+        <span class="chip inline-flex items-center gap-1 bg-job-soft px-3 py-1 text-[12.5px] text-job">
+          <Banknote size={13} />{pay}
+        </span>
+      {/if}
+      {#if deadline}
+        <span
+          class="chip inline-flex items-center gap-1 px-3 py-1 text-[12.5px] {urgent
+            ? 'bg-star-soft text-star'
+            : 'bg-hover text-muted'}"
+        >
+          <Hourglass size={13} />{deadline}
+        </span>
+      {/if}
+      {#if item.seniority}
+        <span class="chip bg-hover px-3 py-1 text-[12.5px] text-muted">{item.seniority}</span>
+      {/if}
+      {#if locations.length > 1 || (item.location_tags && item.location_tags.length > 0)}
+        <span class="chip inline-flex items-center gap-1 bg-hover px-3 py-1 text-[12.5px] text-muted">
+          <MapPin size={13} />
+          {locations.length > 1 ? `${locations.length} locations` : item.location_tags?.join(", ")}
+        </span>
+      {/if}
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick={() => open(item.url)} class="btn-primary h-11 px-6 text-[15px]">
+        {cta}
+        <ArrowUpRight size={16} strokeWidth={2.5} />
+      </button>
+      <button
+        onclick={() => feed.toggleSaved(item)}
+        aria-pressed={saved}
+        title={saved ? "Saved (s)" : "Save (s)"}
+        class="btn-soft h-11 px-4.5 text-[14px] {saved ? 'bg-brand-soft text-brand-soft-fg hover:bg-brand-soft' : ''}"
+      >
+        {#if saved}
+          <BookmarkCheck size={17} strokeWidth={2.4} /> Saved
+        {:else}
+          <Bookmark size={17} /> Save
+        {/if}
+      </button>
+      <!-- Only where there is something to tailor against: an article never
+           offers to write you a résumé. -->
+      {#if isOpportunity}
+        <a
+          href="/resume/tailor?url={encodeURIComponent(item.url)}"
+          onclick={onClose}
+          class="btn-soft h-11 px-4.5 text-[14px]"
+        >
+          <FileText size={17} /> Tailor résumé
+        </a>
+      {/if}
       {#if dismissable}
         <button
           onclick={() => {
             void feed.dismiss(item);
             onDismissed?.(item);
           }}
-          aria-label="Hide this from your feed"
           title="Hide (x)"
-          class="tool"
+          class="tool h-11 px-3.5 text-[14px] font-semibold"
         >
-          <EyeOff size={15} />
-        </button>
-      {/if}
-      <button
-        onclick={() => feed.toggleSaved(item)}
-        aria-pressed={saved}
-        aria-label={saved ? "Remove from saved" : "Save this item"}
-        title={saved ? "Saved (s)" : "Save (s)"}
-        class="tool {saved ? 'text-brand hover:text-brand' : ''}"
-      >
-        {#if saved}
-          <BookmarkCheck size={15} strokeWidth={2.5} />
-        {:else}
-          <Bookmark size={15} />
-        {/if}
-      </button>
-      {#if onClose}
-        <button onclick={onClose} aria-label="Close" class="tool">
-          <X size={16} />
+          <EyeOff size={16} /> Not interested
         </button>
       {/if}
     </div>
-  </div>
-
-  <div class="pane selectable flex-1 px-5 py-5 sm:px-6">
-    <div class="mb-4 flex items-start gap-3">
-      {#if logo && !logoFailed}
-        <img
-          src={logo}
-          alt=""
-          width="40"
-          height="40"
-          onerror={() => (logoFailed = true)}
-          class="h-10 w-10 shrink-0 rounded-lg border border-line-soft bg-white object-contain p-1"
-        />
-      {/if}
-      <div class="min-w-0">
-        <h2 id={titleId} class="text-[19px] leading-snug font-semibold">{parts.primary}</h2>
-        {#if parts.secondary}
-          <p class="mt-0.5 text-[13px] font-medium text-muted">{parts.secondary}</p>
-        {/if}
-      </div>
-    </div>
-
-    <!-- The facts, as a property list: the way an app shows a record, not
-         three coloured boxes. -->
-    <dl class="mb-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px]">
-      {#if locations.length > 0}
-        <dt class="text-subtle">Location</dt>
-        <dd class="min-w-0">
-          {locations.join(" · ")}
-          {#if item.location_tags && item.location_tags.length > 0}
-            <span class="ml-1 text-subtle">({item.location_tags.join(", ")})</span>
-          {/if}
-        </dd>
-      {/if}
-      <dt class="text-subtle">Posted</dt>
-      <dd>{timeAgo(item.timestamp)}</dd>
-      {#if deadline}
-        <dt class="text-subtle">Deadline</dt>
-        <dd class="flex items-center gap-1.5 font-medium {urgent ? 'text-danger' : ''}">
-          <Hourglass size={12} class="shrink-0" />{deadline}
-        </dd>
-      {/if}
-      {#if pay}
-        <dt class="text-subtle">Pay</dt>
-        <dd class="flex items-center gap-1.5 font-medium"><Banknote size={12} class="shrink-0 text-subtle" />{pay}</dd>
-      {/if}
-      {#if item.seniority}
-        <dt class="text-subtle">Level</dt>
-        <dd>{item.seniority}</dd>
-      {/if}
-      <dt class="text-subtle">Source</dt>
-      <dd class="text-muted">{sourceBlurb(item)}</dd>
-    </dl>
-
-    {#if isOpportunity}
-      <ApplicationTracker {item} />
-    {/if}
-
-    {#if item.matched_interests && item.matched_interests.length > 0}
-      <div class="mb-4 flex flex-wrap items-center gap-1.5">
-        <Sparkles size={13} class="text-brand" />
-        <span class="text-[12px] font-medium text-muted">Matches your interests</span>
-        {#each item.matched_interests as interest (interest)}
-          <span
-            class="rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-soft-fg"
-          >
-            {interest}
-          </span>
-        {/each}
-      </div>
-    {/if}
-
-    <!-- Rust only fills `required_skills` for jobs and internships, so this is
-         self-gating: an article never renders it. -->
-    {#if item.required_skills && item.required_skills.length > 0}
-      <SkillMatch {item} />
-    {/if}
-
-    <JobSections item={full} />
-
-    {#if pending}
-      <div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading the full posting">
-        <div class="h-3 w-11/12 animate-pulse rounded bg-line-soft"></div>
-        <div class="h-3 w-4/5 animate-pulse rounded bg-line-soft"></div>
-        <div class="h-3 w-2/3 animate-pulse rounded bg-line-soft"></div>
-      </div>
-    {:else if fetchFailed}
-      <p class="mb-3 text-xs text-danger" role="alert">
-        The full posting could not be loaded from the local store. What the list knows is shown
-        below.
-      </p>
-    {/if}
-
-    <!-- The scraped one-liner is redundant once the real posting is here.
-         Held back while the fetch is in flight: the note below says the page
-         could not be read, and saying that before we have looked is a lie. -->
-    {#if !enriched && !pending}
-      <p class="text-[14px] leading-relaxed whitespace-pre-line text-muted">
-        {full.content_text ||
-          "No further details were scraped for this item — open the source for the full picture."}
-      </p>
-      {#if item.item_type === "Internship" || item.item_type === "Job"}
-        <!-- Says why the skills panel is missing. Nothing is inferred from the
-             job title any more, so a posting we could not read shows no skills
-             at all, and an unexplained gap reads as a bug. -->
-        <p class="mt-3 text-xs text-subtle">
-          This posting's own page could not be read, so there are no requirements or skills to
-          match against. Open it on the source to see the full description.
-        </p>
-      {/if}
-    {/if}
-
-    {#if chips.length > 0}
-      <div class="mt-6 flex flex-wrap gap-2">
-        {#each chips as chip (chip)}
-          <span class="rounded bg-line-soft px-2 py-0.5 text-[12px] font-medium text-muted">
-            {chip}
-          </span>
-        {/each}
-      </div>
-    {/if}
-  </div>
-
-  <div class="shrink-0 border-t border-line px-4 py-3">
     {#if openFailed}
-      <p class="mb-2 text-center text-xs font-medium text-muted" role="alert">
+      <p class="text-[13px] font-medium text-danger" role="alert">
         Could not hand this link to your browser. Open it directly: {item.url}
       </p>
     {/if}
-    <div class="flex gap-2">
-      <button
-        onclick={() => open(item.url)}
-        class="btn-primary h-9 flex-1"
-      >
-        {cta}
-        <ArrowUpRight size={15} strokeWidth={2.5} />
-      </button>
-      <!-- Only where there is something to tailor against. Self-gating on
-           `required_skills` the same way the skills panel above does, so an
-           article never offers to write you a résumé. -->
+  </header>
+
+  <!-- The two panels that are about you rather than the posting: how much of
+       it you cover, and where your application stands. Side by side when
+       there is room. -->
+  {#if (item.required_skills && item.required_skills.length > 0) || isOpportunity}
+    <div class="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))]">
+      <!-- Rust only fills `required_skills` for jobs and internships, so this
+           is self-gating: an article never renders it. -->
+      {#if item.required_skills && item.required_skills.length > 0}
+        <SkillMatch {item} />
+      {/if}
       {#if isOpportunity}
-        <a
-          href="/resume/tailor?url={encodeURIComponent(item.url)}"
-          onclick={onClose}
-          class="tool tool-outline h-9 px-3 font-semibold text-foreground"
-        >
-          <FileText size={14} strokeWidth={2.2} />
-          <span class="hidden sm:inline">Tailor résumé</span>
-          <span class="sm:hidden">Résumé</span>
-        </a>
+        <ApplicationTracker {item} />
       {/if}
     </div>
+  {/if}
+
+  {#if item.matched_interests && item.matched_interests.length > 0}
+    <div class="-mt-2 flex flex-wrap items-center gap-1.5">
+      <Sparkles size={14} class="text-brand" />
+      <span class="text-[13px] font-medium text-muted">Matches your interests</span>
+      {#each item.matched_interests as interest (interest)}
+        <span class="chip bg-brand-soft text-brand-soft-fg">{interest}</span>
+      {/each}
+    </div>
+  {/if}
+
+  <JobSections item={full} />
+
+  {#if pending}
+    <div class="flex flex-col gap-2.5" aria-busy="true" aria-label="Loading the full posting">
+      <div class="h-3 w-11/12 animate-pulse rounded-full bg-line-soft"></div>
+      <div class="h-3 w-4/5 animate-pulse rounded-full bg-line-soft"></div>
+      <div class="h-3 w-2/3 animate-pulse rounded-full bg-line-soft"></div>
+    </div>
+  {:else if fetchFailed}
+    <p class="text-[13px] text-danger" role="alert">
+      The full posting could not be loaded from the local store. What the list knows is shown below.
+    </p>
+  {/if}
+
+  <!-- The scraped one-liner is redundant once the real posting is here.
+       Held back while the fetch is in flight: the note below says the page
+       could not be read, and saying that before we have looked is a lie. -->
+  {#if !enriched && !pending}
+    <div>
+      <p class="max-w-[68ch] text-[15px] leading-relaxed whitespace-pre-line text-muted">
+        {full.content_text ||
+          "No further details were scraped for this item — open the source for the full picture."}
+      </p>
+      {#if isOpportunity}
+        <!-- Says why the skills panel is missing. Nothing is inferred from the
+             job title any more, so a posting we could not read shows no skills
+             at all, and an unexplained gap reads as a bug. -->
+        <p class="mt-3 text-[13px] text-subtle">
+          This posting's own page could not be read, so there are no requirements or skills to match
+          against. Open it on the source to see the full description.
+        </p>
+      {/if}
+    </div>
+  {/if}
+
+  <div class="flex flex-col gap-3 border-t border-line-soft pt-5">
+    <p class="text-[13px] text-subtle">{sourceBlurb(item)}</p>
+    {#if chips.length > 0}
+      <div class="flex flex-wrap gap-1.5">
+        {#each chips as chip (chip)}
+          <span class="chip bg-hover font-medium text-muted">{chip}</span>
+        {/each}
+      </div>
+    {/if}
   </div>
 </div>

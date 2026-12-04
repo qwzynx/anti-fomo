@@ -204,7 +204,7 @@
     </button>
 
     <span
-      class="ml-1 hidden truncate rounded-md px-2 py-0.5 text-[11px] font-semibold @sm:inline {over
+      class="ml-1 hidden truncate rounded-[10px] px-2 py-0.5 text-[11px] font-semibold @sm:inline {over
         ? 'bg-star-soft text-star'
         : 'bg-job-soft text-job'}"
       title={over ? "Over the page limit set under Design" : "Within the page limit set under Design"}
@@ -218,7 +218,7 @@
     {/if}
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
-      <div class="flex items-center rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Page view">
+      <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Page view">
         {#each [{ id: "paged", icon: File, title: "One page at a time" }, { id: "scroll", icon: Files, title: "Scroll through every page" }] as const as m (m.id)}
           {@const Icon = m.icon}
           <button
@@ -226,7 +226,7 @@
             aria-pressed={mode === m.id}
             aria-label={m.title}
             title={m.title}
-            class="flex h-6 w-7 items-center justify-center rounded transition-colors {mode === m.id
+            class="flex h-6 w-7 items-center justify-center rounded-md transition-colors {mode === m.id
               ? 'bg-hover text-foreground'
               : 'text-subtle hover:text-foreground'}"
           >
@@ -235,13 +235,13 @@
         {/each}
       </div>
 
-      <div class="flex items-center rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Zoom">
+      <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Zoom">
         <button
           onclick={zoomOut}
           disabled={zoom !== null && zoom <= STEPS[0]}
           aria-label="Zoom out"
           title="Zoom out (Ctrl −)"
-          class="flex h-6 w-6 items-center justify-center rounded text-subtle hover:text-foreground disabled:opacity-35"
+          class="flex h-6 w-6 items-center justify-center rounded-md text-subtle hover:text-foreground disabled:opacity-35"
         >
           <ZoomOut size={13} />
         </button>
@@ -249,7 +249,7 @@
           onclick={() => void setZoom(null)}
           aria-pressed={zoom === null}
           title={zoom === null ? "Fitted to the pane" : "Fit to the pane (Ctrl 0)"}
-          class="h-6 min-w-[3rem] rounded px-1 text-[11.5px] font-medium tabular-nums transition-colors {zoom === null
+          class="h-6 min-w-[3rem] rounded-md px-1 text-[11.5px] font-medium tabular-nums transition-colors {zoom === null
             ? 'text-subtle'
             : 'text-foreground hover:bg-hover'}"
         >
@@ -260,7 +260,7 @@
           disabled={zoom !== null && zoom >= STEPS[STEPS.length - 1]}
           aria-label="Zoom in"
           title="Zoom in (Ctrl +)"
-          class="flex h-6 w-6 items-center justify-center rounded text-subtle hover:text-foreground disabled:opacity-35"
+          class="flex h-6 w-6 items-center justify-center rounded-md text-subtle hover:text-foreground disabled:opacity-35"
         >
           <ZoomIn size={13} />
         </button>

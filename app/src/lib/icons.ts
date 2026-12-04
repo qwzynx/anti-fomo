@@ -3,6 +3,9 @@
 // consistent and swapping a set is a single edit.
 export {
   ArrowLeft,
+  UserRound,
+  Radar,
+  CalendarDays,
   ArrowUpDown,
   ArrowUpRight,
   Banknote,

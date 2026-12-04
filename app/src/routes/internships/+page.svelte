@@ -222,116 +222,120 @@
 <svelte:window onkeydown={onKeydown} />
 
 <!--
-  A view in three bands: the toolbar (search, saved searches, sort), a strip of
-  filter chips, and the results. At lg the results are two panes side by side
-  — the list and the posting — each scrolling on its own, the way a mail client
-  shows a message beside its inbox. Below lg the list takes the width and a
-  posting opens as a sheet.
+  A search band (the field, saved searches, sort), a strip of filter pills, a
+  count, then the results. At lg the results are two panes side by side — a
+  column of cards and the posting in a card of its own — each scrolling on its
+  own, the way a job board shows a posting beside its results. Below lg the
+  cards take the width and a posting opens as a sheet.
 -->
 <div class="flex h-full min-h-0 flex-col">
-  <PageHeader title="Roles" subtitle={subtitle}>
-    <label
-      class="flex h-8 w-full max-w-md min-w-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 transition-colors focus-within:border-brand"
-    >
-      <Search size={14} class="shrink-0 text-subtle" />
-      <input
-        bind:this={searchInput}
-        value={draft}
-        oninput={(e) => onDraft(e.currentTarget.value)}
-        type="search"
-        placeholder="Search roles, companies, skills"
-        aria-label="Search roles"
-        title={'Every word must match. "exact phrase" · -exclude · company:name'}
-        autocomplete="off"
-        spellcheck="false"
-        class="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
-      />
-      {#if draft}
-        <button
-          onclick={clearQuery}
-          aria-label="Clear search"
-          class="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-subtle hover:bg-hover hover:text-foreground"
-        >
-          <X size={13} />
-        </button>
-      {:else}
-        <span class="kbd hidden lg:inline-flex" title="Press / to search">/</span>
-      {/if}
-    </label>
-    {#snippet actions()}
-      <SavedSearches {items} />
-      <SortMenu bind:value={f.sort} />
-    {/snippet}
-  </PageHeader>
+  <PageHeader title="Roles" {subtitle} desktop={false} />
 
-  <RoleFilterBar
-    filters={f}
-    set={(patch) => roles.set(patch)}
-    {items}
-    searching={!parsed.empty}
-    onClear={clearAll}
-    id="roles-filters"
-  />
-
-  <div class="min-h-0 flex-1">
-    {#if feed.loading}
-      <div class="p-2"><RowSkeleton count={10} /></div>
-    {:else if result.length > 0}
-      <div class="flex h-full min-h-0">
-        <div
-          bind:this={listEl}
-          class="pane w-full lg:w-[400px] lg:shrink-0 lg:border-r lg:border-line"
-        >
-          {#each visible as item (item.url)}
-            <ItemRow
-              {item}
-              variant={wide ? "dense" : "band"}
-              selected={selected?.url === item.url}
-              onOpen={(i) => (selected = i)}
-              {marks}
-            />
-          {/each}
-          <InfiniteScroll {shown} total={result.length} noun="roles" onMore={() => (shown += PAGE)} />
-        </div>
-
-        {#if wide}
-          <section class="flex min-w-0 flex-1 flex-col bg-background" aria-label="Posting">
-            {#if selected}
-              {#key selected.url}
-                <ItemDetail item={selected} />
-              {/key}
-            {/if}
-            <p class="shrink-0 border-t border-line px-4 py-1.5 text-[11px] text-subtle">
-              <span class="kbd">j</span> <span class="kbd">k</span> move
-              <span class="kbd ml-2">o</span> open
-              <span class="kbd ml-2">s</span> save
-              <span class="kbd ml-2">x</span> hide
-              <span class="kbd ml-2">/</span> search
-            </p>
-          </section>
+  <div class="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col">
+    <div class="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 sm:px-6 md:pt-5">
+      <label
+        class="flex h-12 min-w-0 flex-1 basis-72 items-center gap-3 rounded-full bg-surface pr-2 pl-5 shadow-card transition-shadow focus-within:ring-2 focus-within:ring-brand md:max-w-[760px]"
+      >
+        <Search size={18} class="shrink-0 text-subtle" />
+        <input
+          bind:this={searchInput}
+          value={draft}
+          oninput={(e) => onDraft(e.currentTarget.value)}
+          type="search"
+          placeholder="Search roles, companies, skills"
+          aria-label="Search roles"
+          title={'Every word must match. "exact phrase" · -exclude · company:name'}
+          autocomplete="off"
+          spellcheck="false"
+          class="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+        {#if draft}
+          <button onclick={clearQuery} aria-label="Clear search" class="tap h-9 w-9 shrink-0">
+            <X size={16} />
+          </button>
+        {:else}
+          <span class="kbd mr-2 hidden lg:inline-flex" title="Press / to search">/</span>
         {/if}
+      </label>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <SavedSearches {items} />
+        <SortMenu bind:value={f.sort} />
       </div>
-    {:else if items.length === 0}
-      <EmptyState
-        icon={Briefcase}
-        title={feed.refreshing ? "Collecting roles…" : "No roles cached yet"}
-        body={feed.refreshing
-          ? "Roles appear here as each source finishes."
-          : "Refresh to pull the latest openings from all sources."}
-        actionLabel={feed.refreshing ? "Stop" : "Refresh now"}
-        onAction={() => (feed.refreshing ? feed.stop() : feed.refresh(true))}
-      />
-    {:else}
-      <EmptyState
-        icon={Search}
-        title="No roles match"
-        body={!parsed.empty && activeFilters === 0
-          ? `Nothing matches “${roles.filters.query.trim()}”. Try fewer words, or a shorter one — words match at their start, so “eng” finds “engineer”.`
-          : "Nothing fits every filter at once. Try dropping the location, level or pay."}
-        actionLabel="Clear search and filters"
-        onAction={clearAll}
-      />
-    {/if}
+    </div>
+
+    <RoleFilterBar
+      filters={f}
+      set={(patch) => roles.set(patch)}
+      {items}
+      searching={!parsed.empty}
+      onClear={clearAll}
+      id="roles-filters"
+    />
+
+    <p class="hidden shrink-0 items-baseline gap-3 px-4 pb-3 text-[14px] sm:flex sm:px-6">
+      <span>
+        <strong class="tabular-nums">{result.length.toLocaleString()}</strong>
+        <span class="text-muted">of {items.length.toLocaleString()} open roles</span>
+      </span>
+      {#if parsed.empty}
+        <span class="hidden text-[12px] text-subtle lg:inline">
+          Try <code class="text-muted">company:shopify</code>, <code class="text-muted">"whole phrases"</code>,
+          <code class="text-muted">-exclude</code>
+        </span>
+      {/if}
+    </p>
+
+    <div class="min-h-0 flex-1">
+      {#if feed.loading}
+        <div class="px-4 sm:px-6 lg:w-[452px]"><RowSkeleton count={8} /></div>
+      {:else if result.length > 0}
+        <div class="flex h-full min-h-0 gap-5 px-4 sm:px-6">
+          <div bind:this={listEl} class="pane -mx-1 flex w-full flex-col gap-2.5 px-1 pt-0.5 lg:w-[428px] lg:shrink-0">
+            {#each visible as item (item.url)}
+              <ItemRow {item} selected={selected?.url === item.url} onOpen={(i) => (selected = i)} {marks} />
+            {/each}
+            <InfiniteScroll {shown} total={result.length} noun="roles" onMore={() => (shown += PAGE)} />
+          </div>
+
+          {#if wide}
+            <section class="card mb-5 flex min-w-0 flex-1 flex-col overflow-hidden" aria-label="Posting">
+              {#if selected}
+                {#key selected.url}
+                  <ItemDetail item={selected} />
+                {/key}
+              {/if}
+              <p class="shrink-0 border-t border-line-soft px-6 py-2 text-[11px] text-subtle">
+                <span class="kbd">j</span> <span class="kbd">k</span> move
+                <span class="kbd ml-2">o</span> open
+                <span class="kbd ml-2">s</span> save
+                <span class="kbd ml-2">x</span> hide
+                <span class="kbd ml-2">/</span> search
+              </p>
+            </section>
+          {/if}
+        </div>
+      {:else if items.length === 0}
+        <EmptyState
+          icon={Briefcase}
+          title={feed.refreshing ? "Collecting roles…" : "No roles cached yet"}
+          body={feed.refreshing
+            ? "Roles appear here as each source finishes."
+            : "Refresh to pull the latest openings from all sources."}
+          actionLabel={feed.refreshing ? "Stop" : "Refresh now"}
+          onAction={() => (feed.refreshing ? feed.stop() : feed.refresh(true))}
+        />
+      {:else}
+        <EmptyState
+          icon={Search}
+          title="No roles match"
+          body={!parsed.empty && activeFilters === 0
+            ? `Nothing matches “${roles.filters.query.trim()}”. Try fewer words, or a shorter one — words match at their start, so “eng” finds “engineer”.`
+            : "Nothing fits every filter at once. Try dropping the location, level or pay."}
+          actionLabel="Clear search and filters"
+          onAction={clearAll}
+        />
+      {/if}
+    </div>
   </div>
 </div>
 

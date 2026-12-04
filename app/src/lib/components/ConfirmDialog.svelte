@@ -37,14 +37,14 @@
         <button
           bind:this={cancelButton}
           onclick={() => confirmState.answer(false)}
-          class="h-11 rounded-xl border border-line px-4 font-semibold transition-colors hover:bg-line-soft sm:h-10"
+          class="h-11 rounded-2xl border border-line px-4 font-semibold transition-colors hover:bg-line-soft sm:h-10"
         >
           {req.cancelLabel ?? "Cancel"}
         </button>
         <button
           bind:this={confirmButton}
           onclick={() => confirmState.answer(true)}
-          class="h-11 rounded-xl px-4 font-semibold transition-colors sm:h-10
+          class="h-11 rounded-2xl px-4 font-semibold transition-colors sm:h-10
                  {req.danger
             ? 'bg-danger text-danger-fg hover:opacity-90'
             : 'bg-brand text-brand-fg hover:bg-brand-hover'}"

@@ -384,13 +384,13 @@
   {:else if view && variant && resume.doc}
     <!-- One pane at a time below lg:, chosen here. -->
     <div class="flex shrink-0 border-b border-line px-3 py-2 lg:hidden">
-      <div class="flex w-full items-center rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Show">
+      <div class="flex w-full items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Show">
         {#each [{ id: "edit", label: "Edit", icon: SlidersHorizontal }, { id: "preview", label: `Preview · ${view.pages.length} ${view.pages.length === 1 ? "page" : "pages"}`, icon: Eye }] as const as p (p.id)}
           {@const Icon = p.icon}
           <button
             onclick={() => (narrowPane = p.id)}
             aria-pressed={narrowPane === p.id}
-            class="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded text-[12.5px] font-medium transition-colors {narrowPane ===
+            class="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-[12.5px] font-medium transition-colors {narrowPane ===
             p.id
               ? 'bg-hover text-foreground'
               : 'text-subtle hover:text-foreground'}"

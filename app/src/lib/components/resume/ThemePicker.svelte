@@ -112,7 +112,7 @@
         <button
           onclick={() => pickVersion(option)}
           aria-pressed={active}
-          class="rounded-xl border p-3 text-left transition-colors {active
+          class="rounded-2xl border p-3 text-left transition-colors {active
             ? 'border-brand bg-brand-soft'
             : 'border-line hover:border-brand'}"
         >
@@ -184,7 +184,7 @@
               const parsed = parseColor(e.currentTarget.value);
               if (parsed) onChange({ ...theme, accent: parsed });
             }}
-            class="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5"
+            class="h-8 w-10 cursor-pointer rounded-[10px] border border-line bg-surface p-0.5"
           />
           Custom
         </label>

@@ -1,7 +1,7 @@
 /**
  * What the Roles page is filtered and sorted by, and the searches saved from it.
  *
- * This was page-local `$state`, so leaving Roles to read a posting on Today and
+ * This was page-local `$state`, so leaving Roles to read a posting on Home and
  * coming back threw away every chip. It lives here now — outside the page's
  * lifetime — and is written through to the settings table, so it survives a
  * restart too. The keys are `ui.`-prefixed: Rust does not re-rank for them.

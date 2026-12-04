@@ -233,7 +233,7 @@
                 : 'border-line hover:border-brand'}"
             >
               <span
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {on
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl {on
                   ? 'bg-brand text-brand-fg'
                   : 'bg-line-soft text-subtle'}"
               >
@@ -375,7 +375,7 @@
             {finished} of {rows.length} sources done. Employer boards are the slow ones — the feed
             fills in as they finish.
             {#if openable}
-              You can open Today now; the rest keeps loading.
+              You can open Home now; the rest keeps loading.
             {/if}
           {/if}
         </p>
@@ -394,7 +394,7 @@
           ></div>
         </div>
 
-        <ul class="flex flex-col divide-y divide-line-soft rounded-xl border border-line-soft">
+        <ul class="flex flex-col divide-y divide-line-soft rounded-2xl border border-line-soft">
           {#each rows as { source, result } (source.name)}
             <li class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
               <span class="flex min-w-0 items-center gap-2.5">
@@ -436,7 +436,7 @@
         <button
           type="button"
           onclick={back}
-          class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-line-soft hover:text-foreground"
+          class="inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-line-soft hover:text-foreground"
         >
           <ArrowLeft size={15} /> Back
         </button>
@@ -449,7 +449,7 @@
           type="button"
           onclick={() => (step += 1)}
           disabled={step === 0 && !anyKind}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           Continue <ChevronRight size={15} />
         </button>
@@ -457,7 +457,7 @@
         <button
           type="button"
           onclick={start}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
         >
           {reopened ? "Save and refresh" : "Start collecting"} <ChevronRight size={15} />
         </button>
@@ -467,7 +467,7 @@
             type="button"
             onclick={() => feed.stop()}
             disabled={feed.phase === "stopping"}
-            class="inline-flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:border-subtle hover:text-foreground disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 rounded-2xl border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:border-subtle hover:text-foreground disabled:opacity-50"
           >
             <Square size={12} class="fill-current" />
             {feed.phase === "stopping" ? "Stopping…" : "Stop"}
@@ -476,9 +476,9 @@
             <button
               type="button"
               onclick={() => feed.finishSetup()}
-              class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+              class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
             >
-              {reopened ? "Done" : "Open Today"} <ChevronRight size={15} />
+              {reopened ? "Done" : "Open Home"} <ChevronRight size={15} />
             </button>
           {/if}
         </span>
@@ -486,15 +486,15 @@
         <button
           type="button"
           onclick={() => feed.finishSetup()}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
         >
-          {reopened ? "Done" : "Open Today"} <ChevronRight size={15} />
+          {reopened ? "Done" : "Open Home"} <ChevronRight size={15} />
         </button>
       {:else if phase === "failed"}
         <button
           type="button"
           onclick={start}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
         >
           Try again
         </button>

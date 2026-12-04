@@ -241,14 +241,15 @@
   >
     {#snippet actions()}
       {#if resume.exists}
-        <!-- The sidebar has this too; phones have no sidebar. -->
+        <!-- The way into tailoring without a posting open: paste one, or
+             make a version by hand. -->
         <a href="/resume/tailor" class="tool mr-1" title="Tailor this résumé to a job">
           <Target size={14} /><span class="hidden sm:inline">Tailor for a job</span>
         </a>
         <button
           onclick={downloadPdf}
           disabled={busy === "pdf" || !view}
-          class="inline-flex items-center gap-1.5 rounded-md bg-brand px-3.5 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover disabled:opacity-50"
+          class="btn-primary disabled:opacity-50"
         >
           {#if busy === "pdf"}<Loader size={15} class="animate-spin" />{:else}<Download size={15} />{/if}
           Save PDF
@@ -261,7 +262,7 @@
   <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6">
 
   {#if resume.error && resume.exists}
-    <p class="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" role="alert">
+    <p class="mt-3 rounded-[10px] bg-danger-soft p-3 text-sm text-danger" role="alert">
       {resume.error}
     </p>
   {/if}
@@ -343,7 +344,7 @@
                 <button
                   onclick={() => jump(item.key)}
                   aria-current={inView === item.key ? "location" : undefined}
-                  class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-[12px] font-medium transition-colors {inView ===
+                  class="inline-flex h-7 shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[12px] font-medium transition-colors {inView ===
                   item.key
                     ? 'bg-hover text-foreground'
                     : 'text-subtle hover:text-foreground'}"
@@ -388,7 +389,7 @@
             <button
               onclick={resetResume}
               disabled={busy === "reset"}
-              class="inline-flex items-center gap-1.5 rounded-md border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger hover:text-danger-fg disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-[10px] border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger hover:text-danger-fg disabled:opacity-50"
             >
               <RotateCcw size={15} />
               {busy === "reset" ? "Erasing…" : "Reset résumé"}
@@ -409,7 +410,7 @@
                 <button
                   onclick={exportJson}
                   disabled={busy === "json"}
-                  class="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm font-semibold hover:border-brand disabled:opacity-50"
+                  class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-3 py-2 text-sm font-semibold hover:border-brand disabled:opacity-50"
                 >
                   {#if busy === "json"}<Loader size={14} class="animate-spin" />{:else}<Download size={14} />{/if}
                   Export resume.json
@@ -417,7 +418,7 @@
                 <button
                   onclick={() => (importing = !importing)}
                   aria-expanded={importing}
-                  class="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm font-semibold hover:border-brand"
+                  class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-3 py-2 text-sm font-semibold hover:border-brand"
                 >
                   <Upload size={14} />
                   Import
@@ -526,7 +527,7 @@
                   bind:value={section.title}
                   oninput={touch}
                   aria-label="Section name"
-                  class="-mx-1 min-w-0 flex-1 rounded-md border-0 bg-transparent px-1 text-[14px] font-semibold hover:bg-line-soft focus-visible:bg-line-soft"
+                  class="-mx-1 min-w-0 flex-1 rounded-[10px] border-0 bg-transparent px-1 text-[14px] font-semibold hover:bg-line-soft focus-visible:bg-line-soft"
                 />
                 <span class="shrink-0 text-xs text-subtle">
                   {section.entries.length}

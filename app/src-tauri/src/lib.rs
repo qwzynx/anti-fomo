@@ -150,6 +150,7 @@ pub fn run() {
             commands::get_feed,
             commands::get_internships,
             commands::get_last_call,
+            commands::get_events,
             commands::get_saved,
             commands::get_item_detail,
             commands::save_pasted_posting,

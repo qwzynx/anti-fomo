@@ -422,7 +422,7 @@
         aria-pressed={item.on}
         {disabled}
         title={item.on ? `Leave ${item.name} off this version` : `Put ${item.name} back`}
-        class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium transition-colors disabled:opacity-40 {item.on
+        class="inline-flex items-center gap-1 rounded-[10px] border px-1.5 py-0.5 text-[11.5px] font-medium transition-colors disabled:opacity-40 {item.on
           ? 'border-line bg-surface text-foreground hover:border-brand'
           : 'border-dashed border-line text-subtle line-through decoration-1 hover:text-foreground'}"
       >
@@ -436,13 +436,13 @@
 <div class="flex min-h-0 flex-1 flex-col">
   <!-- Filters stay put while the outline scrolls under them. -->
   <div class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-    <div class="flex items-center rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Show">
+    <div class="flex items-center rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Show">
       {#each FILTERS as f (f.id)}
         {@const n = f.id === "all" ? totals.all : f.id === "on" ? totals.on : totals.off}
         <button
           onclick={() => (filter = f.id)}
           aria-pressed={filter === f.id}
-          class="h-6 rounded px-2 text-[12px] font-medium transition-colors {filter === f.id
+          class="h-6 rounded-md px-2 text-[12px] font-medium transition-colors {filter === f.id
             ? 'bg-hover text-foreground'
             : 'text-subtle hover:text-foreground'}"
         >
@@ -454,7 +454,7 @@
     {#if skill}
       <button
         onclick={() => (skill = null)}
-        class="inline-flex h-7 items-center gap-1 rounded-md bg-brand/10 px-2 text-[12px] font-medium text-brand"
+        class="inline-flex h-7 items-center gap-1 rounded-[10px] bg-brand/10 px-2 text-[12px] font-medium text-brand"
         aria-label="Stop filtering by {skill}"
       >
         Names {skill}
@@ -474,13 +474,13 @@
   <div class="pane flex-1 space-y-4 px-3 py-3">
     <!-- What the posting asks for: one line until it is wanted. -->
     {#if byHand}
-      <p class="flex items-start gap-2 rounded-md bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
+      <p class="flex items-start gap-2 rounded-[10px] bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
         <ListChecks size={14} class="mt-0.5 shrink-0 text-subtle" />
         No job behind this version — tick what you want on it. Nothing is cut or moved for you; if
         it runs past the page limit, the preview says so.
       </p>
     {:else if view.required.length === 0}
-      <p class="flex items-start gap-2 rounded-md bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
+      <p class="flex items-start gap-2 rounded-[10px] bg-line-soft px-3 py-2.5 text-[12.5px] text-muted">
         <Target size={14} class="mt-0.5 shrink-0 text-subtle" />
         This posting's page could not be read, so there are no skills to tailor against. Your full
         résumé is trimmed to the page limit only.
@@ -520,7 +520,7 @@
                   onclick={() => pickSkill(s)}
                   aria-pressed={skill === s}
                   title={`${optional ? "Nice to have. " : ""}Show the bullets that name ${s}`}
-                  class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11.5px] font-medium transition-colors {optional
+                  class="inline-flex items-center gap-1 rounded-[10px] border px-2 py-0.5 text-[11.5px] font-medium transition-colors {optional
                     ? 'border-dashed'
                     : ''} {skill === s
                     ? 'border-brand bg-brand text-brand-fg'
@@ -567,7 +567,7 @@
     </label>
 
     {#if frozen && over}
-      <div class="flex items-start gap-2 rounded-md border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
+      <div class="flex items-start gap-2 rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
         <CircleAlert size={13} class="mt-0.5 shrink-0 text-star" />
         <p class="min-w-0 flex-1 text-muted">
           <span class="font-semibold text-foreground">
@@ -584,7 +584,7 @@
     {/if}
 
     {#if !frozen && view.dropped.length > 0 && filter !== "off"}
-      <div class="flex items-start gap-2 rounded-md border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
+      <div class="flex items-start gap-2 rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12px]">
         <CircleAlert size={13} class="mt-0.5 shrink-0 text-star" />
         <p class="min-w-0 flex-1 text-muted">
           <span class="font-semibold text-foreground">
@@ -614,7 +614,7 @@
     {/if}
 
     {#each shownModel as s (s.section.id)}
-      <section aria-label={s.section.title} data-sort-item class="rounded-md data-[sorting]:bg-background data-[sorting]:shadow-lg">
+      <section aria-label={s.section.title} data-sort-item class="rounded-[10px] data-[sorting]:bg-background data-[sorting]:shadow-lg">
         <div class="mb-1.5 flex items-center gap-2 px-1">
           {#if !narrowing && shownModel.length > 1}
             <button
@@ -708,7 +708,7 @@
                   {#if e.rows.length === 0 && e.items.length > 0}
                     {@const onItems = e.items.filter((i) => i.on).length}
                     <span
-                      class="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums {onItems === 0
+                      class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums {onItems === 0
                         ? 'text-subtle'
                         : 'bg-hover text-muted'}"
                       title="{onItems} of {e.items.length} on the page"
@@ -724,7 +724,7 @@
                   {/if}
                   {#if e.rows.length > 0}
                     <span
-                      class="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums {e.onCount ===
+                      class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums {e.onCount ===
                       0
                         ? 'text-subtle'
                         : 'bg-hover text-muted'}"

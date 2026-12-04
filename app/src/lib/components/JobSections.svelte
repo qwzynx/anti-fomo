@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { ScrapedItem } from "$lib/api";
-  import { BookOpen, Gift, ListChecks, Target } from "$lib/icons";
 
   // The posting as the employer wrote it, once the enrichment pass has fetched
   // it. Every field is optional, so this renders what it has and the caller
@@ -16,7 +15,6 @@
   type Section = {
     key: string;
     label: string;
-    icon: typeof ListChecks;
     lines: string[];
     /** Paragraphs rather than a bulleted list. */
     prose?: boolean;
@@ -37,48 +35,42 @@
         {
           key: "about",
           label: "About the role",
-          icon: BookOpen,
           lines: lines(item.description),
           prose: true,
         },
-        { key: "req", label: "Requirements", icon: ListChecks, lines: lines(item.requirements) },
+        { key: "req", label: "Requirements", lines: lines(item.requirements) },
         {
           key: "resp",
           label: "Responsibilities",
-          icon: Target,
           lines: lines(item.responsibilities),
         },
-        { key: "perks", label: "Perks & benefits", icon: Gift, lines: lines(item.perks) },
+        { key: "perks", label: "Perks & benefits", lines: lines(item.perks) },
       ] satisfies Section[]
     ).filter((s) => s.lines.length > 0),
   );
 </script>
 
 {#if sections.length > 0}
-  <div class="mb-4 flex flex-col gap-2">
+  <div class="flex flex-col gap-6">
     {#each sections as section (section.key)}
-      {@const Icon = section.icon}
-      <section class="rounded-xl bg-line-soft p-4">
-        <h3
-          class="flex items-center gap-1.5 text-xs font-bold tracking-wide text-subtle uppercase"
-        >
-          <Icon size={12} />
+      <section class="max-w-[72ch]">
+        <h3 class="flex items-baseline gap-2 font-display text-[18px] font-bold">
           {section.label}
           {#if !section.prose}
-            <span class="font-semibold normal-case">· {section.lines.length}</span>
+            <span class="font-sans text-[13px] font-medium text-subtle tabular-nums">{section.lines.length}</span>
           {/if}
         </h3>
         {#if section.prose}
-          <div class="mt-2.5 flex flex-col gap-2">
+          <div class="mt-2 flex flex-col gap-2.5">
             {#each section.lines as line, i (i)}
-              <p class="text-sm leading-relaxed text-muted">{line}</p>
+              <p class="text-[15px] leading-relaxed text-muted">{line}</p>
             {/each}
           </div>
         {:else}
-          <ul class="mt-2.5 flex list-none flex-col gap-1.5">
+          <ul class="mt-2 flex list-none flex-col gap-2">
             {#each section.lines as line, i (i)}
-              <li class="flex gap-2 text-sm leading-relaxed text-muted">
-                <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-subtle" aria-hidden="true"></span>
+              <li class="flex gap-2.5 text-[15px] leading-relaxed text-muted">
+                <span class="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-brand/50" aria-hidden="true"></span>
                 {line}
               </li>
             {/each}

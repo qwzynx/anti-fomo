@@ -109,7 +109,7 @@
       aria-modal="true"
       aria-labelledby={titleId}
       tabindex="-1"
-      class="animate-sheet safe-bottom card flex max-h-[88dvh] w-full {widthClass} flex-col overflow-hidden rounded-t-xl bg-elevated shadow-2xl shadow-black/20 focus:outline-none sm:rounded-xl"
+      class="animate-sheet safe-bottom card flex max-h-[88dvh] w-full {widthClass} flex-col overflow-hidden rounded-t-[24px] bg-elevated shadow-pop focus:outline-none sm:rounded-[24px]"
     >
       {@render children()}
     </div>

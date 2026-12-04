@@ -194,15 +194,13 @@
 {#snippet facet(label: string, options: readonly string[], current: string[], onToggle: (v: string) => void)}
   <div class="flex flex-col gap-1.5">
     <p class="eyebrow">{label}</p>
-    <div class="flex flex-wrap gap-1">
+    <div class="flex flex-wrap gap-1.5">
       {#each options as option (option)}
         {@const active = current.includes(option)}
         <button
           onclick={() => onToggle(option)}
           aria-pressed={active}
-          class="chip {active
-            ? 'bg-brand text-brand-fg'
-            : 'border border-line bg-surface text-muted hover:border-subtle/60 hover:text-foreground'}"
+          class="pill h-8 px-3 {active ? 'pill-on' : 'text-muted'}"
         >
           {option}
         </button>
@@ -211,42 +209,34 @@
   </div>
 {/snippet}
 
-<div class="shrink-0 border-b border-line">
-  <div class="scrollbar-hide flex items-center gap-1.5 overflow-x-auto px-4 py-2 lg:flex-wrap">
+<div class="shrink-0">
+  <div class="scrollbar-hide flex items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 lg:flex-wrap">
     <button
       onclick={() => (moreOpen = !moreOpen)}
       aria-expanded={moreOpen}
       aria-controls={id}
-      class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors
-             {moreOpen || activeFilters > 0
-        ? 'border-brand/40 bg-brand-soft text-brand-soft-fg'
-        : 'border-line bg-surface text-muted hover:text-foreground'}"
+      class="pill shrink-0 {moreOpen || activeFilters > 0
+        ? 'border-brand/30 bg-brand-soft font-semibold text-brand-soft-fg hover:border-brand/30'
+        : ''}"
     >
-      <Filter size={12} strokeWidth={2.25} class="shrink-0" />
+      <Filter size={14} strokeWidth={2.25} class="shrink-0" />
       Filters
       {#if activeFilters > 0}
         <span class="tabular-nums">{activeFilters}</span>
       {/if}
-      <ChevronDown size={12} strokeWidth={2.25} class="shrink-0 transition-transform {moreOpen ? 'rotate-180' : ''}" />
+      <ChevronDown size={14} strokeWidth={2.25} class="shrink-0 transition-transform {moreOpen ? 'rotate-180' : ''}" />
     </button>
-    <span class="mx-0.5 h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
+    <span class="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden="true"></span>
     {#each quickChips as chip (chip.key)}
-      <button
-        onclick={chip.onToggle}
-        aria-pressed={chip.active}
-        class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-[12px] transition-colors
-               {chip.active
-          ? 'bg-brand font-semibold text-brand-fg'
-          : 'border border-line bg-surface font-medium text-muted hover:border-subtle/60 hover:text-foreground'}"
-      >
+      <button onclick={chip.onToggle} aria-pressed={chip.active} class="pill shrink-0 {chip.active ? 'pill-on' : ''}">
         {chip.label}
         {#if chip.active}
-          <X size={11} strokeWidth={2.5} class="shrink-0 opacity-80" />
+          <X size={13} strokeWidth={2.5} class="shrink-0 opacity-80" />
         {/if}
       </button>
     {/each}
     {#if narrowed}
-      <button onclick={onClear} class="ml-1 shrink-0 text-[12px] font-medium text-subtle hover:text-foreground">
+      <button onclick={onClear} class="ml-1 shrink-0 text-[13px] font-semibold text-brand hover:text-brand-hover">
         Clear all
       </button>
     {/if}
@@ -255,7 +245,7 @@
   {#if moreOpen}
     <div
       {id}
-      class="pane animate-fade-in grid max-h-[45vh] gap-4 border-t border-line-soft bg-sidebar px-4 py-3 lg:grid-cols-3"
+      class="pane animate-fade-in mx-4 mb-3 grid max-h-[45vh] gap-5 rounded-[20px] bg-sidebar p-5 sm:mx-6 lg:grid-cols-3"
     >
       {@render facet("Type", TYPES.filter((t) => t !== "All"), f.type === "All" ? [] : [f.type], (v) => set({ type: f.type === v ? "All" : (v as TypeFilter) }))}
       {@render facet("Level", levels, f.seniority, (v) => set({ seniority: toggle(f.seniority, v) }))}
@@ -276,7 +266,7 @@
       <div class="lg:col-span-2">
         {@render facet("Source", allSources, f.sources, (v) => set({ sources: toggle(f.sources, v) }))}
       </div>
-      <p class="text-[12px] text-subtle lg:col-span-3">
+      <p class="text-[13px] text-subtle lg:col-span-3">
         Level and pay only match postings that state them. Pay is compared per year, in the
         posting's own currency.
       </p>

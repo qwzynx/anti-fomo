@@ -108,7 +108,7 @@
     <div class="fixed inset-0 z-40" onclick={close}></div>
 
     <div
-      class="animate-fade-up absolute right-0 z-50 mt-1.5 w-80 origin-top-right overflow-hidden rounded-lg border border-line bg-elevated p-1 shadow-xl shadow-black/10"
+      class="animate-fade-up absolute right-0 z-50 mt-1.5 w-80 origin-top-right overflow-hidden rounded-2xl border border-line-soft bg-elevated p-1.5 shadow-pop"
     >
       {#if roles.saved.length === 0 && !naming}
         <p class="px-3 pt-2.5 pb-1 text-[13px] text-muted">
@@ -120,7 +120,7 @@
       {#each roles.saved as s (s.id)}
         {@const count = fresh.get(s.id) ?? 0}
         {@const active = current?.id === s.id}
-        <div class="group flex items-center rounded-xl {active ? 'bg-brand-soft' : 'hover:bg-line-soft'}">
+        <div class="group flex items-center rounded-2xl {active ? 'bg-brand-soft' : 'hover:bg-line-soft'}">
           <button
             onclick={() => apply(s)}
             class="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left"
@@ -147,7 +147,7 @@
           <button
             onclick={() => remove(s)}
             aria-label="Remove saved search {s.name}"
-            class="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle opacity-60 hover:bg-danger-soft hover:text-danger group-hover:opacity-100"
+            class="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-subtle opacity-60 hover:bg-danger-soft hover:text-danger group-hover:opacity-100"
           >
             <Trash2 size={13} />
           </button>
@@ -168,11 +168,11 @@
               bind:value={name}
               aria-label="Name for this search"
               maxlength="60"
-              class="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand"
+              class="h-9 min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 text-[13px] outline-none focus:border-brand"
             />
             <button
               type="submit"
-              class="h-9 shrink-0 rounded-lg bg-brand px-3 text-[13px] font-semibold text-brand-fg hover:bg-brand-hover"
+              class="h-9 shrink-0 rounded-full bg-brand px-4 text-[13px] font-semibold text-brand-fg hover:bg-brand-hover"
             >
               Save
             </button>
@@ -181,7 +181,7 @@
           <button
             onclick={startNaming}
             disabled={current !== null}
-            class="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft disabled:cursor-default disabled:text-subtle disabled:hover:bg-transparent"
+            class="flex w-full items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft disabled:cursor-default disabled:text-subtle disabled:hover:bg-transparent"
           >
             <Plus size={14} strokeWidth={2.5} />
             {current ? "This search is saved" : "Save this search"}

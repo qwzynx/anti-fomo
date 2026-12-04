@@ -50,7 +50,7 @@
 </script>
 
 <div class="space-y-4">
-  <div class="rounded-xl border border-line-soft bg-line-soft/40 p-4">
+  <div class="rounded-2xl border border-line-soft bg-line-soft/40 p-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="flex items-center gap-1.5 text-sm font-semibold">
@@ -67,14 +67,14 @@
       <div class="flex shrink-0 gap-2">
         <button
           onclick={copyPrompt}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+          class="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
         >
           {#if copied}<Check size={14} />Copied{:else}<Copy size={14} />Copy prompt{/if}
         </button>
         <button
           onclick={() => (showPrompt = !showPrompt)}
           aria-expanded={showPrompt}
-          class="rounded-xl border border-line px-3 py-2 text-sm font-semibold hover:border-brand"
+          class="rounded-2xl border border-line px-3 py-2 text-sm font-semibold hover:border-brand"
         >
           {showPrompt ? "Hide" : "View"}
         </button>
@@ -111,7 +111,7 @@
     <button
       onclick={onImport}
       disabled={busy || !text.trim()}
-      class="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg disabled:opacity-50"
+      class="mt-3 inline-flex items-center gap-1.5 rounded-2xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg disabled:opacity-50"
     >
       <Upload size={14} />
       Import

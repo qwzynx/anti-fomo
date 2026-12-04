@@ -10,8 +10,8 @@
   import { describeError, toast } from "$lib/toast.svelte";
 
   /**
-   * Where tailoring starts when no posting was handed in — the sidebar's
-   * "Tailor résumé".
+   * Where tailoring starts when no posting was handed in — Résumé's "Tailor
+   * for a job".
    *
    * First, no job at all: a version chosen by hand — a general one-pager, a
    * version for a kind of role — stored as a `pasted:` posting with no text,
@@ -121,7 +121,7 @@
     onclick={() => open(url)}
     class="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-hover"
   >
-    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-line-soft text-subtle">
+    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-line-soft text-subtle">
       {#if icon === "hand"}<ListChecks size={13} />{:else if icon === "saved"}<Bookmark size={13} />{:else if icon === "pasted"}<ClipboardPaste
           size={13}
         />{:else}<FileText size={13} />{/if}
@@ -136,7 +136,7 @@
 <div class="pane flex-1">
   <div class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-2">
     {#if !resume.loading && !resume.exists}
-      <p class="rounded-md border border-star/30 bg-star-soft/50 px-3 py-2 text-[12.5px] text-muted lg:col-span-2">
+      <p class="rounded-[10px] border border-star/30 bg-star-soft/50 px-3 py-2 text-[12.5px] text-muted lg:col-span-2">
         You have no résumé yet, so there is nothing to tailor.
         <a href="/resume" class="font-semibold text-brand hover:underline">Build one first</a>.
       </p>

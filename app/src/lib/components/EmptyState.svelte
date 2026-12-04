@@ -23,15 +23,15 @@
 </script>
 
 <div class="flex flex-col items-center px-6 py-16 text-center">
-  <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-subtle">
-    <Icon size={18} />
+  <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-fg">
+    <Icon size={24} />
   </div>
-  <p class="text-[14px] font-semibold">{title}</p>
+  <p class="font-display text-[19px] font-bold">{title}</p>
   {#if body}
-    <p class="mt-1 max-w-sm text-[13px] text-muted">{body}</p>
+    <p class="mt-1.5 max-w-sm text-[14px] text-muted">{body}</p>
   {/if}
   {#if actionLabel && onAction}
-    <button onclick={onAction} disabled={busy} class="btn-primary mt-4">
+    <button onclick={onAction} disabled={busy} class="btn-primary mt-5 h-10 px-5 text-[14px]">
       {busy ? "Working…" : actionLabel}
     </button>
   {/if}

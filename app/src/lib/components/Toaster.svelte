@@ -19,7 +19,7 @@
 >
   {#each toast.all as t (t.id)}
     <div
-      class="animate-fade-up pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-lg border px-3.5 py-2.5 text-[13px] shadow-lg shadow-black/10
+      class="animate-fade-up pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-[13.5px] shadow-pop
              {t.kind === 'error'
         ? 'border-danger/30 bg-danger-soft text-danger'
         : 'border-line bg-elevated text-foreground'}"
@@ -38,7 +38,7 @@
       {#if t.action}
         <button
           onclick={() => run(t)}
-          class="shrink-0 rounded-md px-2 py-1 font-semibold text-brand hover:bg-brand-soft"
+          class="shrink-0 rounded-full px-3 py-1 font-semibold text-brand hover:bg-brand-soft"
         >
           {t.action.label}
         </button>
@@ -46,7 +46,7 @@
       <button
         onclick={() => toast.dismiss(t.id)}
         aria-label="Dismiss notification"
-        class="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-line-soft hover:text-foreground"
+        class="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-line-soft hover:text-foreground"
       >
         <X size={14} />
       </button>

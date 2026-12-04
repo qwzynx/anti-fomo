@@ -215,7 +215,7 @@
             </span>
             {#each group.skills as skill (skill)}
               <span
-                class="rounded-md bg-line-soft px-2 py-0.5 text-[11px] font-semibold text-muted"
+                class="rounded-[10px] bg-line-soft px-2 py-0.5 text-[11px] font-semibold text-muted"
               >
                 {skill}
               </span>
@@ -227,7 +227,7 @@
 
     <button
       onclick={() => feed.openSkillsForm()}
-      class="inline-flex items-center gap-1.5 rounded-md bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
+      class="inline-flex items-center gap-1.5 rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/25"
     >
       <Sparkles size={15} strokeWidth={2.5} />
       {feed.needsSkillsSetup ? "Set up your skills" : "Edit your skills"}
@@ -276,7 +276,7 @@
           <button
             onclick={() => feed.stop()}
             disabled={feed.phase === "stopping"}
-            class="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-subtle disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-subtle disabled:opacity-50"
           >
             <Square size={13} class="fill-current" />
             {feed.phase === "stopping" ? "Stopping…" : "Stop scraping"}
@@ -284,7 +284,7 @@
         {:else}
           <button
             onclick={() => feed.refresh(true)}
-            class="inline-flex items-center gap-1.5 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+            class="inline-flex items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
           >
             <RefreshCw size={15} />
             Scrape everything
@@ -395,7 +395,7 @@
       <button
         type="button"
         onclick={() => feed.openSetup()}
-        class="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-foreground"
+        class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-foreground"
       >
         <Sparkles size={14} />
         Run setup again
@@ -413,7 +413,7 @@
       </p>
       <button
         onclick={() => feed.restoreDismissed()}
-        class="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
+        class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
       >
         <RotateCcw size={15} />
         Restore hidden items
@@ -436,7 +436,7 @@
     <button
       onclick={clearData}
       disabled={clearing}
-      class="inline-flex items-center gap-1.5 rounded-md border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger hover:text-danger-fg disabled:opacity-50"
+      class="inline-flex items-center gap-1.5 rounded-[10px] border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger hover:text-danger-fg disabled:opacity-50"
     >
       <Trash2 size={15} />
       {clearing ? "Clearing…" : "Clear all data"}
@@ -457,7 +457,7 @@
       </span>
       <button
         onclick={openLogs}
-        class="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-foreground"
+        class="inline-flex items-center gap-1.5 rounded-[10px] border border-line px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-foreground"
       >
         <FileText size={14} />
         Open log folder

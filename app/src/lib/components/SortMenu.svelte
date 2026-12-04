@@ -114,7 +114,7 @@
       tabindex="-1"
       aria-label="Sort roles by"
       onkeydown={onMenuKeydown}
-      class="animate-fade-up absolute right-0 z-50 mt-1.5 w-72 origin-top-right overflow-hidden rounded-lg border border-line bg-elevated p-1 shadow-xl shadow-black/10"
+      class="animate-fade-up absolute right-0 z-50 mt-1.5 w-72 origin-top-right overflow-hidden rounded-2xl border border-line-soft bg-elevated p-1.5 shadow-pop"
     >
       {#each HUB_SORTS as sort (sort)}
         {@const Icon = iconFor(sort)}
@@ -124,12 +124,12 @@
           aria-checked={active}
           tabindex="-1"
           onclick={() => pick(sort)}
-          class="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:bg-hover {active
+          class="flex w-full items-start gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors focus-visible:bg-hover {active
             ? 'bg-brand-soft'
             : 'hover:bg-hover'}"
         >
           <span
-            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded {active
+            class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full {active
               ? 'bg-brand text-brand-fg'
               : 'bg-line-soft text-subtle'}"
           >

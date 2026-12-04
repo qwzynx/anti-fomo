@@ -220,7 +220,7 @@
       aria-label="Search"
       tabindex="-1"
       onkeydown={onKeydown}
-      class="animate-fade-up relative w-full max-w-2xl overflow-hidden rounded-xl border border-line bg-elevated shadow-2xl shadow-black/25"
+      class="animate-fade-up relative w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-elevated shadow-2xl shadow-black/25"
     >
       <div class="flex items-center gap-3 border-b border-line-soft px-4">
         <Search size={17} class="shrink-0 text-subtle" />
@@ -240,7 +240,7 @@
           class="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle"
         />
         <kbd
-          class="hidden shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] font-semibold text-subtle sm:block"
+          class="hidden shrink-0 rounded-[10px] border border-line px-1.5 py-0.5 text-[11px] font-semibold text-subtle sm:block"
         >
           Esc
         </kbd>
@@ -271,7 +271,7 @@
             >
               <ArrowUpRight size={15} class="shrink-0" />
               <span class="flex-1">See all {groups.rolesTotal.toLocaleString()} matching roles</span>
-              <kbd class="hidden rounded-md border border-line px-1.5 text-[11px] text-subtle sm:block"
+              <kbd class="hidden rounded-[10px] border border-line px-1.5 text-[11px] text-subtle sm:block"
                 >Shift ↵</kbd
               >
             </li>

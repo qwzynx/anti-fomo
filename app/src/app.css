@@ -9,6 +9,16 @@
   src: url("/fonts/inter-latin.woff2") format("woff2");
 }
 
+/* Headings. Rounded and geometric, a step warmer than the Inter they sit over;
+   a variable face, so every weight is a real one rather than a synthesised bold. */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2");
+}
+
 
 /* The résumé faces.
    These are the *same eight .ttf files* `resume/fonts.rs` compiles into the
@@ -82,46 +92,52 @@
 */
 :root {
   --font-inter: "Inter";
+  --font-outfit: "Outfit";
 
-  /* Crisp and neutral: greys with a faint cool cast, one accent, hairlines
-     rather than shadows. The content area is the brightest surface; the
-     sidebar sits one step back from it, the way a desktop app's chrome does. */
-  --background: #ffffff;
-  --foreground: #1b1b1f;
-  --sidebar: #f7f7f8;
-  --hover: #f2f2f4;
+  /* Warm and soft: a stone-tinted ground, white cards lifted by a soft shadow
+     rather than outlined, pill-shaped controls and one violet accent. The
+     ground is the page; everything you act on sits on a card above it. */
+  --background: #faf8f5;
+  --foreground: #1c1917;
+  --sidebar: #f4f1ed;
+  --hover: #f4f1ed;
 
   --surface: #ffffff;
   --elevated: #ffffff;
-  --line: #e7e7eb;
-  --line-soft: #f0f0f3;
-  --muted: #5b5b66;
-  /* ≥4.5:1 on every surface it sits on, sidebar included: it carries 11–12px
-     metadata. */
-  --subtle: #686874;
+  --line: #e9e4de;
+  --line-soft: #f1ede8;
+  --muted: #57534e;
+  /* ≥4.5:1 on the ground and on `hover`: it carries 12px metadata. */
+  --subtle: #6b645e;
 
-  --brand: #5b57e0;
-  --brand-hover: #4b47d1;
+  --brand: #5b3df5;
+  --brand-hover: #4a2de0;
   --brand-fg: #ffffff;
-  --brand-soft: #eeedfc;
-  --brand-soft-fg: #3f3bbf;
+  --brand-soft: #efebff;
+  --brand-soft-fg: #3b23b8;
 
-  --hero: #f6f6fe;
-  --hero-line: #e6e5f7;
+  --hero: #f6f3ff;
+  --hero-line: #e3dcff;
 
-  --job: #047857;
-  --job-soft: #dcfce9;
-  --event: #7e22ce;
-  --event-soft: #f3e8ff;
-  --article: #4338ca;
-  --article-soft: #e0e7ff;
-  --star: #a14a06;
-  --star-soft: #fef3c7;
+  --job: #1f6b3a;
+  --job-soft: #e8f6ee;
+  --event: #0f6e66;
+  --event-soft: #dff3ee;
+  --article: #1e40af;
+  --article-soft: #eaf1ff;
+  /* Urgency: a deadline inside the week, a failed refresh. */
+  --star: #c2410c;
+  --star-soft: #fff1e8;
 
   /* Destructive actions only — the one place the UI is allowed to alarm. */
   --danger: #c0262d;
   --danger-fg: #ffffff;
   --danger-soft: #fdf1f1;
+
+  /* A card's lift. Two layers: a tight one that draws the edge and a wide,
+     faint one that gives the depth. */
+  --card-shadow: 0 1px 2px rgb(28 25 23 / 0.05), 0 8px 28px rgb(28 25 23 / 0.05);
+  --pop-shadow: 0 2px 6px rgb(28 25 23 / 0.08), 0 16px 48px rgb(28 25 23 / 0.12);
 }
 
 /* Explicit `dark` class strategy: the OS preference is applied on boot, but a
@@ -129,41 +145,44 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root.dark {
-  --background: #111113;
-  --foreground: #ededf0;
-  --sidebar: #0c0c0e;
-  --hover: #1b1b1f;
+  --background: #141210;
+  --foreground: #f2efeb;
+  --sidebar: #100e0d;
+  --hover: #24211e;
 
   /* Surfaces lift by getting lighter, not by casting a shadow — shadows read
-     as smudges on a near-black background. */
-  --surface: #151518;
-  --elevated: #1c1c20;
-  --line: #27272d;
-  --line-soft: #1e1e23;
-  --muted: #a5a5b0;
-  --subtle: #8c8c98;
+     as smudges on a near-black background, so a card's edge is a hairline. */
+  --surface: #1c1a17;
+  --elevated: #25221f;
+  --line: #322e2a;
+  --line-soft: #27231f;
+  --muted: #b8b0a8;
+  --subtle: #9d958d;
 
-  --brand: #6c69f0;
-  --brand-hover: #7f7cf7;
+  --brand: #6e57f7;
+  --brand-hover: #8270ff;
   --brand-fg: #ffffff;
-  --brand-soft: #222047;
-  --brand-soft-fg: #c9c7ff;
+  --brand-soft: #262046;
+  --brand-soft-fg: #d2c9ff;
 
-  --hero: #17172a;
-  --hero-line: #2a2a45;
+  --hero: #1e1a30;
+  --hero-line: #352d58;
 
-  --job: #6ee7b7;
-  --job-soft: #0b3b2c;
-  --event: #e2c9ff;
-  --event-soft: #3a1a66;
-  --article: #c7d2fe;
-  --article-soft: #262a63;
-  --star: #fcd34d;
-  --star-soft: #3d2307;
+  --job: #7adba3;
+  --job-soft: #10301f;
+  --event: #6fd8cb;
+  --event-soft: #0e2f2c;
+  --article: #a9c2ff;
+  --article-soft: #1a2547;
+  --star: #ffb27a;
+  --star-soft: #3a2110;
 
   --danger: #f87171;
   --danger-fg: #1c0a0a;
   --danger-soft: #2a1416;
+
+  --card-shadow: 0 0 0 1px var(--line);
+  --pop-shadow: 0 0 0 1px var(--line), 0 16px 48px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -201,9 +220,11 @@
   --color-danger-soft: var(--danger-soft);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  /* One family. Outfit headings read as a marketing site; an app titles its
-     views in the same face as everything else, a weight heavier. */
-  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Headings, titles and big numbers. Body copy and controls stay in Inter. */
+  --font-display: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: var(--card-shadow);
+  --shadow-pop: var(--pop-shadow);
 }
 
 html,
@@ -231,7 +252,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.011em;
+  letter-spacing: -0.015em;
 }
 
 input,
@@ -367,17 +388,19 @@ textarea,
 }
 
 /* --- Component primitives --------------------------------------------------
-   The same card / control / chip class strings were repeated in seven files.
-   Defined once as utilities so a card looks the same everywhere and the pages
-   read as markup instead of a wall of classes. */
+   The shapes every view is built from, defined once so a card looks the same
+   everywhere and the pages read as markup instead of a wall of classes.
+
+   The house style: cards are white and lifted by a soft shadow (a hairline in
+   dark mode) with generous corners; anything you press is a pill. */
 @utility card {
-  border-radius: 10px;
-  border: 1px solid var(--line);
+  border-radius: 18px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 @utility control {
-  border-radius: 7px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--surface);
   padding: --spacing(2) --spacing(3);
@@ -402,8 +425,8 @@ textarea,
 }
 
 @utility chip {
-  border-radius: 6px;
-  padding: --spacing(1) --spacing(2.5);
+  border-radius: 999px;
+  padding: --spacing(1) --spacing(3);
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -413,10 +436,38 @@ textarea,
     border-color 150ms;
 }
 
-/* --- Redesign primitives ---------------------------------------------------
-   Direction C leans on full-width bands separated by hairlines rather than on
-   boxes floating on grey, so the shared pieces are a row divider and a couple
-   of quiet affordances rather than more card variants. */
+/* A filter or choice pill: outlined at rest, filled dark when it is on. Pair
+   with `aria-pressed` and the `pill-on` state. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1.5);
+  height: 34px;
+  padding-inline: --spacing(3.5);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+  white-space: nowrap;
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--subtle) 45%, transparent);
+  }
+}
+
+@utility pill-on {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--foreground);
+  }
+}
 
 /* Icon buttons that carry a real action on a phone. 44px is the smallest
    target Android's own guidance will defend, and every save / dismiss control
@@ -426,7 +477,7 @@ textarea,
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: 999px;
   color: var(--subtle);
   transition: background-color 150ms, color 150ms;
 
@@ -445,7 +496,7 @@ textarea,
   display: flex;
   align-items: center;
   gap: --spacing(2);
-  min-height: 52px;
+  min-height: 56px;
   padding-inline: --spacing(4);
   border-bottom: 1px solid var(--line);
   background: var(--background);
@@ -459,16 +510,16 @@ textarea,
   overscroll-behavior: contain;
 }
 
-/* A small, square, quiet toolbar button. */
+/* A quiet toolbar button: a pill with no fill until it is pointed at. */
 @utility tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: --spacing(1.5);
-  height: 30px;
-  min-width: 30px;
-  padding-inline: --spacing(2);
-  border-radius: 7px;
+  height: 34px;
+  min-width: 34px;
+  padding-inline: --spacing(2.5);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
@@ -490,15 +541,15 @@ textarea,
   background: var(--surface);
 }
 
-/* The primary action in a toolbar. */
+/* The primary action. */
 @utility btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: --spacing(1.5);
-  height: 30px;
-  padding-inline: --spacing(3);
-  border-radius: 7px;
+  height: 36px;
+  padding-inline: --spacing(4);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   background: var(--brand);
@@ -514,11 +565,35 @@ textarea,
   }
 }
 
-/* A small uppercase label over a group: sidebar sections, settings groups. */
+/* A secondary action beside a primary one: a filled pill in the ground's tone. */
+@utility btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: --spacing(1.5);
+  height: 36px;
+  padding-inline: --spacing(3.5);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--hover);
+  color: var(--foreground);
+  transition: background-color 120ms, color 120ms;
+
+  &:hover {
+    background: color-mix(in srgb, var(--hover) 70%, var(--line));
+  }
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+/* A small uppercase label over a group: settings groups, card kickers. */
 @utility eyebrow {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--subtle);
 }
@@ -528,8 +603,8 @@ textarea,
   display: inline-flex;
   align-items: center;
   height: 18px;
-  padding-inline: 5px;
-  border-radius: 4px;
+  padding-inline: 6px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: 10.5px;

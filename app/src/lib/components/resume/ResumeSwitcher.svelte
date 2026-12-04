@@ -80,12 +80,12 @@
       onclick={() => (open = !open)}
       aria-haspopup="true"
       aria-expanded={open}
-      class="inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold transition-colors hover:border-subtle"
+      class="inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-2xl border border-line px-3 text-sm font-semibold transition-colors hover:border-subtle"
     >
       <FileText size={14} class="shrink-0 text-subtle" />
       <span class="truncate">{resume.name}</span>
       {#if current?.is_default}
-        <span class="shrink-0 rounded bg-brand-soft px-1.5 text-[10px] font-bold text-brand-soft-fg uppercase">
+        <span class="shrink-0 rounded-md bg-brand-soft px-1.5 text-[10px] font-bold text-brand-soft-fg uppercase">
           Default
         </span>
       {/if}
@@ -104,7 +104,7 @@
       </p>
       {#each resume.list as r (r.id)}
         {@const active = r.id === resume.id}
-        <div class="group flex items-center rounded-xl {active ? 'bg-brand-soft' : 'hover:bg-line-soft'}">
+        <div class="group flex items-center rounded-2xl {active ? 'bg-brand-soft' : 'hover:bg-line-soft'}">
           <button
             onclick={() => {
               close();
@@ -127,7 +127,7 @@
           <button
             onclick={() => void remove(r.id, r.name)}
             aria-label="Delete {r.name}"
-            class="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle opacity-60 group-hover:opacity-100 hover:bg-danger-soft hover:text-danger"
+            class="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-subtle opacity-60 group-hover:opacity-100 hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 size={13} />
           </button>
@@ -140,7 +140,7 @@
             close();
             startRename();
           }}
-          class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
+          class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
         >
           <Pencil size={14} class="text-subtle" />
           Rename “{resume.name}”
@@ -154,7 +154,7 @@
                 toast.success(`“${current.name}” is now the default`);
               });
             }}
-            class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
+            class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-line-soft"
           >
             <Check size={14} class="text-subtle" />
             Make this the default
@@ -165,7 +165,7 @@
             close();
             void run("start a new résumé", () => resume.create("New résumé"));
           }}
-          class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft"
+          class="flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left text-[13px] font-semibold text-brand hover:bg-brand-soft"
         >
           <Plus size={14} strokeWidth={2.5} />
           New résumé

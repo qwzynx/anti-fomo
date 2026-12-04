@@ -75,7 +75,7 @@ export interface ScrapedItem {
   merit?: number | null;
   /**
    * A really good posting that closes within a week. Decided by Rust against the whole ranked
-   * set, so a row's copy is as old as the payload it came in; the Today band guards on the
+   * set, so a row's copy is as old as the payload it came in; Home's closing list guards on the
    * deadline itself for that reason.
    */
   last_call?: boolean;
@@ -185,6 +185,13 @@ export const getInternships = (major?: string) =>
  */
 export const getLastCall = (major?: string) =>
   invoke<ScrapedItem[]>("get_last_call", { major: major ?? null });
+
+/**
+ * Every event still to come, soonest first, uncapped. Not a slice of `getFeed`: the feed's 400 is
+ * ranked across every kind of item, and a week of meetups can rank out of it entirely.
+ */
+export const getEvents = (major?: string) =>
+  invoke<ScrapedItem[]>("get_events", { major: major ?? null });
 
 export const getSaved = () => invoke<ScrapedItem[]>("get_saved");
 

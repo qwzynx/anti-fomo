@@ -102,12 +102,12 @@
   }
 </script>
 
-<div class="rounded-xl border border-line-soft bg-line-soft/40 {open ? 'p-4' : 'px-2 py-1.5'}">
+<div class="rounded-2xl border border-line-soft bg-line-soft/40 {open ? 'p-4' : 'px-2 py-1.5'}">
   <div class="flex items-center justify-between gap-2 {open ? 'mb-3' : ''}">
     <button
       onclick={() => (open = !open)}
       aria-expanded={open}
-      class="flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left {open ? '' : 'pl-1'}"
+      class="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] py-1 text-left {open ? '' : 'pl-1'}"
     >
       <ChevronRight
         size={15}
@@ -120,7 +120,7 @@
         {/if}
       </span>
       {#if !open && entry.bullets.length > 0}
-        <span class="shrink-0 rounded bg-hover px-1.5 py-0.5 text-[11px] font-medium text-muted tabular-nums">
+        <span class="shrink-0 rounded-md bg-hover px-1.5 py-0.5 text-[11px] font-medium text-muted tabular-nums">
           {entry.bullets.length} {entry.bullets.length === 1 ? "bullet" : "bullets"}
         </span>
       {/if}
@@ -212,7 +212,7 @@
     </p>
 
     {#each entry.bullets as bullet, i (i)}
-      <div class="mb-2 rounded-lg bg-surface p-2.5">
+      <div class="mb-2 rounded-xl bg-surface p-2.5">
         <div class="flex items-start gap-2">
           <textarea
             bind:value={bullet.text}
@@ -258,7 +258,7 @@
           <div class="mt-1.5 flex flex-wrap gap-1">
             {#each bullet.skills as skill (skill)}
               <span
-                class="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-soft-fg"
+                class="rounded-[10px] bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-soft-fg"
               >
                 {skill}
               </span>

@@ -51,6 +51,8 @@ const OPPORTUNITY_CEILING: usize = 40_000;
 /// handful; the rest is there for a "see all", and this keeps the payload small
 /// whatever the cache holds.
 const LAST_CALL_LIMIT: usize = 24;
+/// How long after it starts an event still lists as upcoming.
+const EVENT_GRACE_HOURS: i64 = 3;
 /// The ranked cache is also rebuilt when the hour turns. Time-dependent terms —
 /// recency and above all how close a deadline is — are computed against a
 /// clock, and a cache keyed only on data would show Tuesday's "closes in two
@@ -515,6 +517,40 @@ fn last_calls(items: &[Item]) -> Vec<&Item> {
             .then(b.merit.unwrap_or(0.0).total_cmp(&a.merit.unwrap_or(0.0)))
     });
     hits.truncate(LAST_CALL_LIMIT);
+    hits
+}
+
+/// Every event that has not ended yet, soonest first, uncapped.
+///
+/// Its own command for the same reason as [`get_last_call`]: `get_feed` is the
+/// top 400 across every kind of item, so a week of meetups can rank out of it
+/// entirely, and the Events page needs all of them in the order they happen
+/// rather than by score. What is already over is dropped here, so the window's
+/// thread never parses rows it would only throw away.
+#[tauri::command(async)]
+pub fn get_events(state: State<'_, AppState>, major: Option<String>) -> CmdResult<Payload> {
+    let ranked = ranked_items(&state, major)?;
+    serde_json::value::to_raw_value(&as_list(upcoming_events(&ranked, Utc::now()))).map_err(err)
+}
+
+/// When an event happens: the day entries close for an open call (a
+/// hackathon, whose `timestamp` is the day entries *opened*), otherwise its
+/// own date. The same rule as `eventDate` in `lib/item.ts`.
+fn event_at(item: &Item) -> DateTime<Utc> {
+    item.closes_at.unwrap_or(item.timestamp)
+}
+
+/// The events in `items` still to come at `now`, soonest first. Pure, so the
+/// cut-off is testable without a running app.
+fn upcoming_events(items: &[Item], now: DateTime<Utc>) -> Vec<&Item> {
+    // An evening meetup that started an hour ago is still tonight's.
+    let from = now - chrono::Duration::hours(EVENT_GRACE_HOURS);
+    let mut hits: Vec<&Item> = items
+        .iter()
+        .filter(|i| i.item_type == ItemType::Event && event_at(i) >= from)
+        .collect();
+    // Stable, so events at the same moment keep their rank order.
+    hits.sort_by_key(|i| event_at(i));
     hits
 }
 
@@ -2591,6 +2627,48 @@ mod tests {
             .map(|i| flagged(&format!("lc-{i}"), 2, 15.0))
             .collect();
         assert_eq!(last_calls(&items).len(), LAST_CALL_LIMIT);
+    }
+
+    #[test]
+    fn upcoming_events_are_soonest_first_and_skip_the_past_and_the_rest() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 3, 18, 0, 0).unwrap();
+        let event = |title: &str, at: DateTime<Utc>| {
+            let mut item = Item::new(
+                title,
+                "Luma",
+                ItemType::Event,
+                format!("https://x.test/{title}"),
+            );
+            item.timestamp = at;
+            item
+        };
+        let mut hackathon = event("ev-hackathon", now - Duration::days(20));
+        // Opened weeks ago, closes in two days: it is judged by the close.
+        hackathon.closes_at = Some(now + Duration::days(2));
+        let mut role = event("ev-role", now + Duration::days(1));
+        role.item_type = ItemType::Job;
+        let items = vec![
+            event("ev-next-week", now + Duration::days(7)),
+            event("ev-yesterday", now - Duration::days(1)),
+            hackathon,
+            event("ev-started-an-hour-ago", now - Duration::hours(1)),
+            role,
+            event("ev-tomorrow", now + Duration::days(1)),
+        ];
+
+        let titles: Vec<&str> = upcoming_events(&items, now)
+            .iter()
+            .map(|i| i.title.as_str())
+            .collect();
+        assert_eq!(
+            titles,
+            [
+                "ev-started-an-hour-ago",
+                "ev-tomorrow",
+                "ev-hackathon",
+                "ev-next-week"
+            ]
+        );
     }
 
     // --- the persist and onboarding wiring, against a real store ---

@@ -49,9 +49,10 @@
   );
 </script>
 
-<div class="mb-4 rounded-xl bg-line-soft p-4">
-  <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-    <p class="text-xs font-bold tracking-wide text-subtle uppercase">Skills this posting asks for</p>
+<section class="rounded-[20px] bg-hero p-5" aria-label="Skill match">
+  <div class="mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <h3 class="font-display text-[17px] font-bold">Skill match</h3>
+    <span class="flex-1"></span>
     <!-- The label carries the figure, so this is one image to a screen reader
          rather than ten meaningless segments. -->
     <div class="flex items-center gap-0.5" role="img" aria-label={summary}>
@@ -61,14 +62,14 @@
         ></span>
       {/each}
     </div>
-    <p class="text-xs font-bold text-foreground">{summary}</p>
+    <p class="text-[13px] font-semibold text-brand-soft-fg">{summary}</p>
   </div>
 
   {#each groups as group (group.name)}
     {@const Icon = skillCategoryIcon(group.name)}
     <div class="mb-3 last:mb-0">
-      <p class="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-subtle uppercase">
-        <Icon size={11} />
+      <p class="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+        <Icon size={13} />
         {group.name}
       </p>
       <div class="flex flex-wrap gap-1.5">
@@ -85,8 +86,8 @@
     </div>
   {/each}
 
-  <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-    <p class="text-[11px] text-subtle">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hero-line pt-3">
+    <p class="text-[12px] text-subtle">
       {#if split}
         Read from this posting's own text; a dashed chip is one it called nice to have. Tap a skill
         to say whether you have it.
@@ -96,9 +97,9 @@
     </p>
     <button
       onclick={() => feed.openSkillsForm()}
-      class="text-[11px] font-semibold text-brand hover:underline"
+      class="text-[12px] font-semibold text-brand hover:underline"
     >
       Edit all my skills
     </button>
   </div>
-</div>
+</section>
